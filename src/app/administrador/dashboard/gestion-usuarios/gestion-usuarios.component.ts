@@ -1,12 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { PaginationComponent } from '../shared/pagination.component';
 import { UsuariosService, Usuario } from '../../../services/usuarios.service';
 
 @Component({
   selector: 'app-gestion-usuarios',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PaginationComponent],
   templateUrl: './gestion-usuarios.component.html',
   styleUrl: './gestion-usuarios.component.css'
 })
@@ -73,21 +74,15 @@ export class GestionUsuariosComponent implements OnInit {
   }
 
   nextPage(): void {
-    if (this.page < this.totalPages) {
-      this.page += 1;
-      this.loadUsers();
-    }
+    this.goToPage(this.page + 1);
   }
 
   prevPage(): void {
-    if (this.page > 1) {
-      this.page -= 1;
-      this.loadUsers();
-    }
+    this.goToPage(this.page - 1);
   }
 
   goToPage(target: number): void {
-    if (target >= 1 && target <= this.totalPages) {
+    if (target >= 1 && target <= this.totalPages && target !== this.page) {
       this.page = target;
       this.loadUsers();
     }

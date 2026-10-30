@@ -1,4 +1,5 @@
 const express = require('express');
+const bcrypt = require('bcrypt');
 const pool = require('../db');
 const auth = require('../middleware/auth');
 const requireEntrenador = require('../middleware/require-entrenador');
@@ -6,6 +7,89 @@ const requireEntrenador = require('../middleware/require-entrenador');
 const router = express.Router();
 router.use(auth, requireEntrenador);
 const absenceReasons = new Set(['Médico', 'Fuerza Mayor', 'Ausente con prev. aviso', 'Día de estudio', 'Otro', 'Injustificado']);
+
+router.get('/perfil', async (req, res) => {
+  try {
+    const [rows] = await pool.execute(`
+      SELECT e.id, e.usuario_id, e.deporte_id, e.especialidad, e.licencia, e.fecha_ingreso,
+             u.nombre, u.apellido, u.email, u.telefono, d.nombre AS deporte
+      FROM entrenadores e
+      JOIN usuarios u ON u.id = e.usuario_id
+      JOIN deportes d ON d.id = e.deporte_id
+      WHERE e.usuario_id = ? AND u.activo = TRUE
+      LIMIT 1
+    `, [req.usuario.id]);
+    if (!rows.length) return res.status(404).json({ message: 'No se encontró el perfil de entrenador.' });
+    return res.json(rows[0]);
+  } catch (error) {
+    console.error('[entrenador GET /perfil]', error);
+    return res.status(500).json({ message: 'No se pudo cargar el perfil de entrenador.' });
+  }
+});
+
+router.put('/perfil', async (req, res) => {
+  const { nombre, apellido, email, telefono, password_actual, password_nueva } = req.body;
+  const normalizedName = String(nombre || '').trim();
+  const normalizedSurname = String(apellido || '').trim();
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedPhone = String(telefono || '').trim();
+
+  if (!normalizedName || normalizedName.length > 60 || !normalizedSurname || normalizedSurname.length > 60) {
+    return res.status(400).json({ message: 'Nombre y apellido son obligatorios y no pueden superar los 60 caracteres.' });
+  }
+  if (normalizedEmail.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return res.status(400).json({ message: 'Ingresá un correo electrónico válido.' });
+  }
+  if (normalizedPhone.length > 20) {
+    return res.status(400).json({ message: 'El teléfono supera el largo permitido.' });
+  }
+  if (password_nueva && (!password_actual || String(password_nueva).length < 6)) {
+    return res.status(400).json({ message: 'Para cambiar la contraseña, ingresá la actual y una nueva de al menos 6 caracteres.' });
+  }
+
+  let connection;
+  let transactionStarted = false;
+  try {
+    const coach = await findCoach(req.usuario.id);
+    if (!coach) return res.status(404).json({ message: 'No se encontró el perfil de entrenador.' });
+
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    transactionStarted = true;
+
+    if (password_nueva) {
+      const [users] = await connection.execute(
+        'SELECT password_hash FROM usuarios WHERE id = ?',
+        [coach.usuario_id]
+      );
+      if (!users.length || !await bcrypt.compare(String(password_actual), users[0].password_hash)) {
+        await connection.rollback();
+        transactionStarted = false;
+        return res.status(401).json({ message: 'La contraseña actual no es correcta.' });
+      }
+      const passwordHash = await bcrypt.hash(String(password_nueva), 12);
+      await connection.execute('UPDATE usuarios SET password_hash = ? WHERE id = ?', [passwordHash, coach.usuario_id]);
+    }
+
+    await connection.execute(
+      'UPDATE usuarios SET nombre = ?, apellido = ?, email = ?, telefono = ? WHERE id = ?',
+      [normalizedName, normalizedSurname, normalizedEmail, normalizedPhone || null, coach.usuario_id]
+    );
+
+    await connection.commit();
+    transactionStarted = false;
+    return res.json({ message: 'Perfil actualizado correctamente.' });
+  } catch (error) {
+    if (connection && transactionStarted) await connection.rollback();
+    console.error('[entrenador PUT /perfil]', error);
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ message: 'Ya existe un usuario registrado con ese correo electrónico.' });
+    }
+    return res.status(500).json({ message: 'No se pudo actualizar el perfil de entrenador.' });
+  } finally {
+    if (connection) connection.release();
+  }
+});
 
 async function findCoach(userId) {
   const [rows] = await pool.execute(`
@@ -192,7 +276,7 @@ router.get('/atletas/:id/asistencia', async (req, res) => {
       FROM asistencias a
       JOIN sesiones s ON s.id = a.sesion_id
       WHERE a.atleta_id = ? AND s.entrenador_id = ?
-        AND s.estado IN ('en_curso', 'finalizada')
+        AND s.estado <> 'cancelada'
     `, [athleteId, coach.id]);
     const [records] = await pool.execute(`
       SELECT s.id AS sesion_id, s.titulo, s.fecha_hora, s.estado,
@@ -200,7 +284,7 @@ router.get('/atletas/:id/asistencia', async (req, res) => {
       FROM asistencias a
       JOIN sesiones s ON s.id = a.sesion_id
       WHERE a.atleta_id = ? AND s.entrenador_id = ?
-        AND s.estado IN ('en_curso', 'finalizada')
+        AND s.estado <> 'cancelada'
       ORDER BY s.fecha_hora DESC
       LIMIT 12
     `, [athleteId, coach.id]);

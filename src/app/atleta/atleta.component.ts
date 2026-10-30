@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../services/auth.service';
@@ -40,7 +40,9 @@ export class AtletaComponent implements OnInit {
   perfilForm: ActualizarPerfilPayload = {
     nombre: '',
     apellido: '',
+    email: '',
     telefono: '',
+    direccion: '',
     password_actual: '',
     password_nueva: ''
   };
@@ -48,6 +50,7 @@ export class AtletaComponent implements OnInit {
 
   // Filtro entrenamientos
   filtroEstado: string = 'todos';
+  private attendanceRequestId = 0;
 
   constructor(
     public authService: AuthService,
@@ -77,7 +80,9 @@ export class AtletaComponent implements OnInit {
         this.perfilForm = {
           nombre: p.nombre,
           apellido: p.apellido,
+          email: p.email,
           telefono: p.telefono || '',
+          direccion: p.direccion || '',
           password_actual: '',
           password_nueva: ''
         };
@@ -100,22 +105,39 @@ export class AtletaComponent implements OnInit {
       }
     });
 
+    this.loadAttendance();
+  }
+
+  private loadAttendance(): void {
+    const requestId = ++this.attendanceRequestId;
+    this.asistenciasLoading = true;
+    this.asistenciasError = '';
     this.atletaService.getAsistencias().subscribe({
       next: a => {
+        if (requestId !== this.attendanceRequestId) return;
         this.asistencias = a;
         this.asistenciasLoading = false;
       },
       error: err => {
+        if (requestId !== this.attendanceRequestId) return;
         this.asistenciasError = err?.error?.message || 'No se pudo cargar el historial de asistencias.';
         this.asistenciasLoading = false;
       }
     });
   }
 
+  @HostListener('window:focus')
+  refreshAttendanceOnFocus(): void {
+    if (this.view === 'asistencias' && this.authService.isAtleta()) {
+      this.loadAttendance();
+    }
+  }
+
   setView(v: AtletaView): void {
     this.view = v;
     this.errorMessage = '';
     this.successMessage = '';
+    if (v === 'asistencias' && this.asistencias) this.loadAttendance();
   }
 
   get entrenamientosFiltrados(): EntrenamientoAtleta[] {
@@ -133,15 +155,21 @@ export class AtletaComponent implements OnInit {
     this.errorMessage = '';
     this.successMessage = '';
 
-    if (!this.perfilForm.nombre || !this.perfilForm.apellido) {
-      this.errorMessage = 'Nombre y apellido son obligatorios.';
+    if (!this.perfilForm.nombre?.trim() || !this.perfilForm.apellido?.trim() || !this.perfilForm.email?.trim()) {
+      this.errorMessage = 'Nombre, apellido y correo electrónico son obligatorios.';
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.perfilForm.email.trim())) {
+      this.errorMessage = 'Ingresá un correo electrónico válido.';
       return;
     }
 
     const payload: ActualizarPerfilPayload = {
       nombre: this.perfilForm.nombre.trim(),
       apellido: this.perfilForm.apellido.trim(),
-      telefono: this.perfilForm.telefono?.trim() || undefined
+      email: this.perfilForm.email.trim().toLowerCase(),
+      telefono: this.perfilForm.telefono?.trim() || '',
+      direccion: this.perfilForm.direccion?.trim() || ''
     };
 
     if (this.cambiandoPassword) {
@@ -154,7 +182,7 @@ export class AtletaComponent implements OnInit {
     }
 
     this.saving = true;
-    this.atletaService.actualizarPerfil(payload).subscribe({
+    this.atletaService.actualizarPerfilAtleta(payload).subscribe({
       next: res => {
         this.saving = false;
         this.successMessage = res.message;
@@ -165,7 +193,9 @@ export class AtletaComponent implements OnInit {
         if (this.perfil) {
           this.perfil.nombre = payload.nombre;
           this.perfil.apellido = payload.apellido;
+          this.perfil.email = payload.email;
           this.perfil.telefono = payload.telefono || null;
+          this.perfil.direccion = payload.direccion;
         }
       },
       error: err => {

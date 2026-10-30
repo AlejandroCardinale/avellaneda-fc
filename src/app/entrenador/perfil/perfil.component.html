@@ -1,0 +1,69 @@
+<section class="view-section profile-page">
+  <header class="section-heading page-heading">
+    <div><p class="overline">Cuenta y datos personales</p><h2>Mi Perfil</h2></div>
+  </header>
+
+  <p class="notice error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</p>
+  <p class="notice success" *ngIf="successMessage" role="status">{{ successMessage }}</p>
+  <div class="loading-state" *ngIf="loading"><span class="loader"></span>Cargando perfil...</div>
+
+  <div class="profile-layout" *ngIf="!loading && perfil as profile">
+    <aside class="profile-card">
+      <div class="profile-avatar">{{ profile.nombre.charAt(0) }}{{ profile.apellido.charAt(0) }}</div>
+      <h3>{{ profile.nombre }} {{ profile.apellido }}</h3>
+      <p class="profile-email">{{ profile.email }}</p>
+      <div class="profile-tags">
+        <span>{{ profile.deporte }}</span>
+        <span *ngIf="profile.especialidad">{{ profile.especialidad }}</span>
+      </div>
+      <dl class="profile-details">
+        <div><dt>Fecha de ingreso</dt><dd>{{ profile.fecha_ingreso ? (profile.fecha_ingreso | date:'dd/MM/yyyy') : 'Sin informar' }}</dd></div>
+        <div><dt>Licencia</dt><dd>{{ profile.licencia || 'Sin informar' }}</dd></div>
+        <div><dt>Teléfono</dt><dd>{{ profile.telefono || 'Sin informar' }}</dd></div>
+      </dl>
+    </aside>
+
+    <section class="profile-form-card">
+      <div class="form-heading">
+        <div><p class="overline">Información personal</p><h3>Editar perfil</h3></div>
+      </div>
+      <form (ngSubmit)="saveProfile()" #profileForm="ngForm">
+        <div class="form-grid profile-fields">
+          <label>Nombre *
+            <input type="text" [(ngModel)]="form.nombre" name="nombre" required maxlength="60" autocomplete="given-name">
+          </label>
+          <label>Apellido *
+            <input type="text" [(ngModel)]="form.apellido" name="apellido" required maxlength="60" autocomplete="family-name">
+          </label>
+          <label class="wide-field">Correo electrónico *
+            <input type="email" [(ngModel)]="form.email" name="email" required email maxlength="120" autocomplete="email">
+          </label>
+          <label>Teléfono
+            <input type="tel" [(ngModel)]="form.telefono" name="telefono" maxlength="20" autocomplete="tel">
+          </label>
+        </div>
+
+        <label class="password-toggle">
+          <input type="checkbox" [(ngModel)]="changingPassword" name="changingPassword">
+          Cambiar contraseña
+        </label>
+
+        <div class="form-grid password-fields" *ngIf="changingPassword">
+          <label>Contraseña actual *
+            <input type="password" [(ngModel)]="form.password_actual" name="password_actual" required autocomplete="current-password">
+          </label>
+          <label>Nueva contraseña *
+            <input type="password" [(ngModel)]="form.password_nueva" name="password_nueva" required minlength="6" autocomplete="new-password">
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button class="button button-primary" type="submit" [disabled]="saving || profileForm.invalid">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+            {{ saving ? 'Guardando...' : 'Guardar cambios' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</section>

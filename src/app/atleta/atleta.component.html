@@ -247,6 +247,8 @@
         </span>
       </div>
 
+      <p *ngIf="asistencias && asistenciasError" class="empty-msg" role="alert">{{ asistenciasError }}</p>
+
       <div *ngIf="asistencias">
         <!-- Tarjetas resumen -->
         <div class="stats-grid">
@@ -371,6 +373,10 @@
               <span class="info-value">{{ perfil.fecha_alta ? formatDateOnly(perfil.fecha_alta) : '—' }}</span>
             </div>
             <div class="info-row">
+              <span class="info-label">Dirección</span>
+              <span class="info-value">{{ perfil.direccion || '—' }}</span>
+            </div>
+            <div class="info-row">
               <span class="info-label">Entrenador</span>
               <span class="info-value">{{ perfil.entrenador_nombre || 'Sin asignar' }}</span>
             </div>
@@ -391,7 +397,7 @@
               <small>Actualizá tus datos personales</small>
             </div>
           </div>
-          <form (ngSubmit)="guardarPerfil()">
+          <form (ngSubmit)="guardarPerfil()" #profileForm="ngForm">
             <div class="form-row">
               <div class="form-group">
                 <label for="pf-nombre">Nombre *</label>
@@ -406,9 +412,21 @@
             </div>
 
             <div class="form-group">
+              <label for="pf-email">Correo electrónico *</label>
+              <input id="pf-email" type="email" [(ngModel)]="perfilForm.email" name="email"
+                     placeholder="nombre@correo.com" required email maxlength="120">
+            </div>
+
+            <div class="form-group">
               <label for="pf-telefono">Teléfono</label>
               <input id="pf-telefono" type="tel" [(ngModel)]="perfilForm.telefono" name="telefono"
-                     placeholder="Ej: +54 9 11 1234-5678">
+                     placeholder="Ej: +54 9 11 1234-5678" maxlength="20">
+            </div>
+
+            <div class="form-group">
+              <label for="pf-direccion">Dirección / Domicilio</label>
+              <input id="pf-direccion" type="text" [(ngModel)]="perfilForm.direccion" name="direccion"
+                     placeholder="Calle, número, localidad" maxlength="255">
             </div>
 
             <div class="form-check-row">
@@ -432,7 +450,7 @@
             </div>
 
             <div class="form-actions">
-              <button type="submit" class="btn-primary" [disabled]="saving">
+              <button type="submit" class="btn-primary" [disabled]="saving || profileForm.invalid">
                 <i class="fa-solid fa-floppy-disk"></i>
                 {{ saving ? 'Guardando...' : 'Guardar cambios' }}
               </button>

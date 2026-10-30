@@ -118,26 +118,50 @@
             <h3>Pedido</h3>
             <dl class="request-detail-grid">
               <div><dt>Tipo</dt><dd>{{ categoryLabel(solicitud.tipo) }}</dd></div>
-              <div><dt>Fecha de necesidad</dt><dd>{{ solicitud.fecha_necesidad | date:'dd/MM/yyyy' }}</dd></div>
+              <div *ngIf="solicitud.tipo !== 'transporte'"><dt>Fecha de necesidad</dt><dd>{{ solicitud.fecha_necesidad | date:'dd/MM/yyyy' }}</dd></div>
               <div><dt>Estado</dt><dd><span class="request-status" [class]="'request-' + solicitud.estado">{{ solicitud.estado | titlecase }}</span></dd></div>
-              <div *ngIf="solicitud.tipo === 'transporte'"><dt>Destino</dt><dd>{{ solicitud.destino || 'No informado' }}</dd></div>
-              <div *ngIf="solicitud.tipo === 'transporte'"><dt>Pasajeros</dt><dd>{{ solicitud.pasajeros ?? 'No informado' }}</dd></div>
               <div class="detail-wide"><dt>Observaciones / aclaraciones</dt><dd>{{ solicitud.observaciones || 'Sin observaciones' }}</dd></div>
             </dl>
           </section>
 
-          <section class="request-detail-section">
+          <section class="request-detail-section" *ngIf="solicitud.tipo === 'transporte'">
+            <h3>Detalles del viaje</h3>
+            <dl class="request-trip-grid">
+              <div><dt>Vehículo / tipo de unidad</dt><dd>{{ solicitud.items.length && solicitud.items[0].nombre ? solicitud.items[0].nombre : 'No informado' }}</dd></div>
+              <div><dt>Cantidad de pasajeros</dt><dd>{{ solicitud.pasajeros ?? 'No informado' }}</dd></div>
+              <div><dt>Destino</dt><dd>{{ solicitud.destino || 'No informado' }}</dd></div>
+              <div>
+                <dt>Fecha</dt>
+                <dd>{{ solicitud.fecha_necesidad | date:'dd/MM/yyyy' }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="request-detail-section" *ngIf="solicitud.tipo !== 'transporte'">
             <h3>Ítems solicitados</h3>
             <div class="request-items-wrapper" *ngIf="solicitud.items.length; else noRequestItems">
-              <table class="request-items-table">
-                <thead><tr><th>Prenda / material</th><th>Talle</th><th>Dorsal</th><th>Cantidad</th><th>Observación</th></tr></thead>
+              <table class="request-items-table" [class.clothing-items-table]="solicitud.tipo === 'indumentaria'">
+                <thead>
+                  <tr *ngIf="solicitud.tipo === 'indumentaria'; else equipmentHeaders">
+                    <th>Prenda</th><th>Talle</th><th>Dorsal</th><th>Cantidad</th>
+                    <th *ngIf="hasItemObservations(solicitud.items)">Detalle del ítem</th>
+                  </tr>
+                  <ng-template #equipmentHeaders>
+                    <tr>
+                      <th>Material / nombre del equipo</th><th>Cantidad</th>
+                      <th *ngIf="hasItemObservations(solicitud.items)">Detalle del ítem</th>
+                    </tr>
+                  </ng-template>
+                </thead>
                 <tbody>
                   <tr *ngFor="let item of solicitud.items">
                     <td>{{ item.nombre }}</td>
-                    <td>{{ item.talle || '—' }}</td>
-                    <td>{{ item.numero_dorsal ?? '—' }}</td>
+                    <ng-container *ngIf="solicitud.tipo === 'indumentaria'">
+                      <td>{{ item.talle || '—' }}</td>
+                      <td>{{ item.numero_dorsal ?? '—' }}</td>
+                    </ng-container>
                     <td>{{ item.cantidad }}</td>
-                    <td>{{ item.observacion || '—' }}</td>
+                    <td *ngIf="hasItemObservations(solicitud.items)">{{ item.observacion || '—' }}</td>
                   </tr>
                 </tbody>
               </table>

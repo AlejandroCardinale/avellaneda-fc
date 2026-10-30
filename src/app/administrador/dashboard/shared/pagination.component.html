@@ -1,0 +1,44 @@
+<nav class="pagination" *ngIf="totalPages > 1" aria-label="Paginación">
+  <span class="page-summary">Página {{ currentPage }} de {{ totalPages }}</span>
+  <div class="page-controls">
+    <button
+      *ngIf="firstVisiblePage > 1"
+      type="button"
+      aria-label="Ir a la primera página"
+      (click)="goToPage(1)">
+      «
+    </button>
+    <span class="ellipsis" *ngIf="firstVisiblePage > 2" aria-hidden="true">…</span>
+    <button
+      type="button"
+      aria-label="Página anterior"
+      [disabled]="currentPage <= 1"
+      (click)="goToPage(currentPage - 1)">
+      ‹
+    </button>
+    <button
+      *ngFor="let page of visiblePages"
+      type="button"
+      [class.active]="page === currentPage"
+      [attr.aria-current]="page === currentPage ? 'page' : null"
+      [attr.aria-label]="'Ir a la página ' + page"
+      (click)="goToPage(page)">
+      {{ page }}
+    </button>
+    <button
+      type="button"
+      aria-label="Página siguiente"
+      [disabled]="currentPage >= totalPages"
+      (click)="goToPage(currentPage + 1)">
+      ›
+    </button>
+    <span class="ellipsis" *ngIf="lastVisiblePage < totalPages - 1" aria-hidden="true">…</span>
+    <button
+      *ngIf="lastVisiblePage < totalPages"
+      type="button"
+      aria-label="Ir a la última página"
+      (click)="goToPage(totalPages)">
+      »
+    </button>
+  </div>
+</nav>

@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt  = require('bcrypt');
 const pool    = require('../db');
 const auth    = require('../middleware/auth');
+const { getProfileObservation, setProfileObservation } = require('../profile-observations');
 
 const router = express.Router();
 router.use(auth);
@@ -55,7 +56,7 @@ router.get('/perfil', async (req, res) => {
   try {
     const atleta = await findAtleta(req.usuario.id);
     if (!atleta) return res.status(404).json({ message: 'No se encontró el perfil de atleta.' });
-    return res.json(atleta);
+    return res.json({ ...atleta, direccion: getProfileObservation(atleta.observaciones, 'Dirección') });
   } catch (error) {
     console.error('[atleta GET /perfil]', error);
     return res.status(500).json({ message: 'No se pudo cargar el perfil.' });
@@ -64,10 +65,24 @@ router.get('/perfil', async (req, res) => {
 
 // ── PUT /api/atleta/perfil ─────────────────────────────────────────────────
 router.put('/perfil', async (req, res) => {
-  const { nombre, apellido, telefono, password_actual, password_nueva } = req.body;
+  const { nombre, apellido, email, telefono, direccion, password_actual, password_nueva } = req.body;
+  const normalizedName = String(nombre || '').trim();
+  const normalizedSurname = String(apellido || '').trim();
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedPhone = String(telefono || '').trim();
+  const normalizedAddress = String(direccion || '').trim();
 
-  if (!nombre || !apellido) {
-    return res.status(400).json({ message: 'Nombre y apellido son obligatorios.' });
+  if (!normalizedName || normalizedName.length > 60 || !normalizedSurname || normalizedSurname.length > 60) {
+    return res.status(400).json({ message: 'Nombre y apellido son obligatorios y no pueden superar los 60 caracteres.' });
+  }
+  if (normalizedEmail.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return res.status(400).json({ message: 'Ingresá un correo electrónico válido.' });
+  }
+  if (normalizedPhone.length > 20 || normalizedAddress.length > 255) {
+    return res.status(400).json({ message: 'El teléfono o la dirección superan el largo permitido.' });
+  }
+  if (password_nueva && (!password_actual || String(password_nueva).length < 6)) {
+    return res.status(400).json({ message: 'Para cambiar la contraseña, ingresá la actual y una nueva de al menos 6 caracteres.' });
   }
 
   let connection;
@@ -107,9 +122,14 @@ router.put('/perfil', async (req, res) => {
       );
     }
 
+    const observaciones = setProfileObservation(atleta.observaciones, 'Dirección', normalizedAddress);
     await connection.execute(
-      'UPDATE usuarios SET nombre = ?, apellido = ?, telefono = ? WHERE id = ?',
-      [String(nombre).trim(), String(apellido).trim(), telefono || null, atleta.usuario_id]
+      'UPDATE usuarios SET nombre = ?, apellido = ?, email = ?, telefono = ? WHERE id = ?',
+      [normalizedName, normalizedSurname, normalizedEmail, normalizedPhone || null, atleta.usuario_id]
+    );
+    await connection.execute(
+      'UPDATE atletas SET observaciones = ? WHERE id = ?',
+      [observaciones, atleta.id]
     );
 
     await connection.commit();
@@ -118,6 +138,9 @@ router.put('/perfil', async (req, res) => {
   } catch (error) {
     if (connection && transactionStarted) await connection.rollback();
     console.error('[atleta PUT /perfil]', error);
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ message: 'Ya existe un usuario registrado con ese correo electrónico.' });
+    }
     return res.status(500).json({ message: 'No se pudo actualizar el perfil.' });
   } finally {
     if (connection) connection.release();
@@ -174,7 +197,7 @@ router.get('/asistencias', async (req, res) => {
                    OR UPPER(TRIM(a.observacion)) = 'INJUSTIFICADO') THEN 1 ELSE 0 END) AS injustificadas
       FROM asistencias a
       JOIN sesiones s ON s.id = a.sesion_id
-      WHERE a.atleta_id = ? AND s.estado IN ('en_curso', 'finalizada')
+      WHERE a.atleta_id = ? AND s.estado <> 'cancelada'
     `, [atleta.id]);
 
     // Registros individuales
@@ -183,7 +206,7 @@ router.get('/asistencias', async (req, res) => {
              a.presente, a.observacion
       FROM asistencias a
       JOIN sesiones s ON s.id = a.sesion_id
-      WHERE a.atleta_id = ? AND s.estado IN ('en_curso', 'finalizada')
+      WHERE a.atleta_id = ? AND s.estado <> 'cancelada'
       ORDER BY s.fecha_hora DESC
       LIMIT 20
     `, [atleta.id]);

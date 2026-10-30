@@ -40,12 +40,13 @@ input,select { background:#f8faf9; border:1px solid #d8e3e1; border-radius:6px; 
 .metric-card strong { font-size:23px; line-height:1.15; }
 .metric-card small { color:#718187; font-size:11px; margin-top:4px; }
 .metric-note { color:#829196; font-size:10px; margin-left:auto; text-align:right; }
-.reports-grid { display:grid; gap:14px; grid-template-columns:minmax(0,1fr) minmax(0,1fr); margin-bottom:14px; }
+.reports-grid { align-items:stretch; display:grid; gap:32px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:24px; }
 .report-card { min-width:0; padding:17px; }
+.reports-grid > .report-card { box-sizing:border-box; height:300px; margin-bottom:24px; min-height:300px; overflow:hidden; }
 .card-heading { margin-bottom:17px; }
 .heading-icon { align-items:center; background:#e7f2f1; border-radius:7px; color:#087f8c; display:grid; flex:none; font-size:16px; height:31px; justify-content:center; width:31px; }
 .trend-icon { background:#e8f3e9; color:#438758; }
-.registration-chart { align-items:stretch; display:flex; gap:12px; height:176px; }
+.registration-chart { align-items:stretch; box-sizing:border-box; display:flex; gap:12px; height:176px; min-height:176px; overflow:hidden; width:100%; }
 .chart-axis { color:#89979b; display:flex; flex-direction:column; font-size:10px; justify-content:space-between; padding:1px 0 24px; text-align:right; width:23px; }
 .registration-bars { align-items:flex-end; background:repeating-linear-gradient(to bottom,transparent 0,transparent 42px,#edf2f1 43px,#edf2f1 44px); border-bottom:1px solid #dfe8e6; display:flex; flex:1; gap:8px; justify-content:space-around; min-width:0; }
 .registration-column { align-items:center; display:flex; flex:1; flex-direction:column; height:100%; justify-content:flex-end; max-width:54px; min-width:0; }
@@ -55,14 +56,14 @@ input,select { background:#f8faf9; border:1px solid #d8e3e1; border-radius:6px; 
 .registration-column small { color:#798a8e; font-size:10px; margin-top:7px; white-space:nowrap; }
 .chart-caption { color:#728287; font-size:10px; margin:12px 0 0 33px; }
 .chart-caption i { background:#438f78; border-radius:50%; display:inline-block; height:7px; margin-right:5px; width:7px; }
-.distribution-content { align-items:center; display:flex; gap:22px; min-height:176px; }
+.distribution-content { align-items:center; box-sizing:border-box; display:flex; gap:22px; height:176px; min-height:176px; overflow:hidden; width:100%; }
 .donut { align-items:center; border-radius:50%; display:flex; flex:none; height:152px; justify-content:center; position:relative; width:152px; }
 .donut::before { background:#fff; border-radius:50%; content:""; height:105px; position:absolute; width:105px; }
 .donut > div { align-items:center; display:flex; flex-direction:column; position:relative; z-index:1; }
 .donut strong { font-size:22px; }
 .donut small { color:#75858a; font-size:10px; margin-top:2px; }
 .discipline-list { flex:1; min-width:0; }
-.discipline-row { align-items:center; border-bottom:1px solid #eef2f1; display:flex; gap:8px; min-height:35px; }
+.discipline-row { align-items:center; border-bottom:1px solid #eef2f1; display:flex; gap:8px; min-height:24px; }
 .discipline-row:last-child { border-bottom:0; }
 .discipline-row i { border-radius:2px; flex:none; height:8px; width:8px; }
 .discipline-copy { flex:1; min-width:0; }
@@ -115,7 +116,8 @@ tbody tr:hover { background:#fbfcfc; }
 	.filters-panel label { align-items:flex-start; flex-direction:column; }
 	.filters-panel input,.filters-panel select { width:100%; }
 	.range-group { border-left:0; grid-column:1 / -1; justify-content:space-between; padding-left:0; width:100%; }
-	.reports-grid { grid-template-columns:1fr; }
+	.reports-grid { gap:24px; grid-template-columns:1fr; }
+	.reports-grid > .report-card { margin-bottom:0; }
 	.resource-layout { grid-template-columns:1fr; }
 	.top-resources { border-left:0; border-top:1px solid #e8eeec; padding:14px 0 0; }
 }
@@ -133,6 +135,9 @@ tbody tr:hover { background:#fbfcfc; }
 	.discipline-list { width:100%; }
 	.registration-bars { gap:4px; }
 	.registration-column small { font-size:9px; }
+	.reports-grid > .report-card { height:auto; min-height:300px; overflow:visible; }
+	.distribution-content { height:auto; min-height:176px; overflow:visible; }
+	.discipline-list { max-height:none; }
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -226,8 +231,9 @@ tbody tr:hover { background:#fbfcfc; }
   .reports-grid {
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
-    gap: 10px !important;
-    margin-bottom: 10px !important;
+    gap: 20px !important;
+    margin-bottom: 24px !important;
+    break-inside: avoid;
     page-break-inside: avoid;
   }
   .report-card {
@@ -236,6 +242,13 @@ tbody tr:hover { background:#fbfcfc; }
     box-shadow: none !important;
     page-break-inside: avoid;
     padding: 10px !important;
+  }
+  .reports-grid > .report-card {
+    box-sizing: border-box !important;
+    height: 250px !important;
+    margin-bottom: 0 !important;
+    min-height: 250px !important;
+    overflow: hidden !important;
   }
 
   /* ── DONUT chart — preservar conic-gradient ── */
@@ -264,10 +277,13 @@ tbody tr:hover { background:#fbfcfc; }
   .distribution-content {
     align-items: center !important;
     display: flex !important;
+    height: 130px !important;
     gap: 12px !important;
+    min-height: 130px !important;
+    overflow: hidden !important;
   }
-  .discipline-list { flex: 1; }
-  .discipline-row  { margin-bottom: 5px !important; }
+  .discipline-list { flex: 1; max-height: 130px; overflow: hidden; }
+  .discipline-row  { margin-bottom: 2px !important; min-height: 16px !important; }
   .discipline-copy > div:first-child { font-size: 8pt !important; }
 
   /* Barras de disciplinas */
@@ -286,7 +302,7 @@ tbody tr:hover { background:#fbfcfc; }
   }
 
   /* ── Barras de tendencia de registros ── */
-  .registration-chart { height: 130px !important; }
+  .registration-chart { box-sizing: border-box !important; height: 130px !important; min-height: 130px !important; overflow: hidden !important; width: 100% !important; }
   .registration-bars  { align-items: flex-end !important; display: flex !important; gap: 3px !important; height: 100px !important; }
   .registration-column {
     align-items: center !important;

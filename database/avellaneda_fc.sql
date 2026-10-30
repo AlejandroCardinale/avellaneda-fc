@@ -187,6 +187,7 @@ CREATE TABLE entrenadores (
   especialidad  VARCHAR(120),
   licencia      VARCHAR(50),
   fecha_ingreso DATE         NOT NULL DEFAULT (CURDATE()),
+  observaciones TEXT,
   CONSTRAINT fk_entrenador_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
   CONSTRAINT fk_entrenador_deporte FOREIGN KEY (deporte_id) REFERENCES deportes(id)
 );
@@ -543,4 +544,3 @@ CREATE TABLE IF NOT EXISTS eventos (
   INDEX idx_eventos_categoria (categoria),
   INDEX idx_eventos_publicado (publicado)
 );
-

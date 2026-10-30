@@ -17,6 +17,15 @@ export interface EntrenadorPerfil {
   fecha_ingreso?: string;
 }
 
+export interface ActualizarPerfilEntrenadorPayload {
+  nombre: string;
+  apellido: string;
+  email: string;
+  telefono: string;
+  password_actual?: string;
+  password_nueva?: string;
+}
+
 export interface EntrenadorDashboard {
   entrenador: EntrenadorPerfil;
   resumen: { atletas: number; sesiones: number; proximas: number };
@@ -102,8 +111,16 @@ export class EntrenadorService {
     return this.http.get<AtletaEntrenador[]>(`${this.API}/atletas`);
   }
 
-  resumenAsistenciaAtleta(id: number): Observable<ResumenAsistenciaAtleta> {
-    return this.http.get<ResumenAsistenciaAtleta>(`${this.API}/atletas/${id}/asistencia`);
+  obtenerPerfilEntrenador(): Observable<EntrenadorPerfil> {
+    return this.http.get<EntrenadorPerfil>(`${this.API}/perfil`);
+  }
+
+  actualizarPerfilEntrenador(payload: ActualizarPerfilEntrenadorPayload): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(`${this.API}/perfil`, payload);
+  }
+
+  resumenAsistenciaAtleta(atletaId: number): Observable<ResumenAsistenciaAtleta> {
+    return this.http.get<ResumenAsistenciaAtleta>(`${this.API}/atletas/${atletaId}/asistencia`);
   }
 
   catalogos(): Observable<{ categorias: { id: number; nombre: string }[]; instalaciones: { id: number; nombre: string }[] }> {

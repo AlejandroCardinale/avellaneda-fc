@@ -25,7 +25,7 @@ async function ddl(conn, sql) {
           FOREIGN KEY (atleta_id) REFERENCES atletas(id) ON DELETE CASCADE
       )
     `);
-    console.log('✅ Tabla estadisticas_asistencia');
+    console.log(' Tabla estadisticas_asistencia');
 
     // ── FUNCIÓN ALMACENADA ─────────────────────────────────────────
     await ddl(conn, `DROP FUNCTION IF EXISTS fn_porcentaje_asistencia`);
@@ -38,7 +38,7 @@ async function ddl(conn, sql) {
         DECLARE v_total    INT DEFAULT 0;
         DECLARE v_presente INT DEFAULT 0;
         SELECT COUNT(*),
-               SUM(CASE WHEN presente = TRUE THEN 1 ELSE 0 END)
+              SUM(CASE WHEN presente = TRUE THEN 1 ELSE 0 END)
         INTO v_total, v_presente
         FROM asistencias
         WHERE atleta_id = p_atleta_id;
@@ -46,7 +46,7 @@ async function ddl(conn, sql) {
         RETURN ROUND((v_presente / v_total) * 100, 2);
       END
     `);
-    console.log('✅ Función fn_porcentaje_asistencia');
+    console.log(' Función fn_porcentaje_asistencia');
 
     // ── TRIGGER ────────────────────────────────────────────────────
     await ddl(conn, `DROP TRIGGER IF EXISTS trg_actualizar_estadisticas_asistencia`);
@@ -74,7 +74,7 @@ async function ddl(conn, sql) {
           ultima_actualizacion = NOW();
       END
     `);
-    console.log('✅ Trigger trg_actualizar_estadisticas_asistencia');
+    console.log(' Trigger trg_actualizar_estadisticas_asistencia');
 
     // ── STORED PROCEDURE ───────────────────────────────────────────
     await ddl(conn, `DROP PROCEDURE IF EXISTS sp_reporte_general`);
@@ -194,7 +194,7 @@ async function ddl(conn, sql) {
         ORDER BY pct_asistencia DESC LIMIT 10;
       END
     `);
-    console.log('✅ Procedimiento sp_reporte_general');
+    console.log(' Procedimiento sp_reporte_general');
 
     // Poblar tabla con datos históricos
     await ddl(conn, `
@@ -210,11 +210,11 @@ async function ddl(conn, sql) {
         total_presentes = VALUES(total_presentes),
         porcentaje      = VALUES(porcentaje)
     `);
-    console.log('✅ Datos históricos poblados');
+    console.log(' Datos históricos poblados');
 
-    console.log('\n🎉 Migración completada exitosamente');
+    console.log('\n Migración completada exitosamente');
   } catch (err) {
-    console.error('❌ Error:', err.message);
+    console.error(' Error:', err.message);
     if (err.sqlState) console.error('   SQL State:', err.sqlState);
     process.exitCode = 1;
   } finally {

@@ -26,17 +26,17 @@
       <div class="coach-filters">
         <label class="coach-search">
           <span aria-hidden="true">⌕</span>
-          <input type="search" [(ngModel)]="search" placeholder="Buscar por nombre o correo..." aria-label="Buscar entrenadores" />
+          <input type="search" [(ngModel)]="search" (ngModelChange)="onFiltersChange()" placeholder="Buscar por nombre o correo..." aria-label="Buscar entrenadores" />
         </label>
         <label class="sport-filter">
           <span>Deporte</span>
-          <select [(ngModel)]="selectedDeporte" aria-label="Filtrar por deporte">
+          <select [(ngModel)]="selectedDeporte" (ngModelChange)="onFiltersChange()" aria-label="Filtrar por deporte">
             <option *ngFor="let sport of availableSports" [value]="sport">{{ sport === 'Todos' ? 'Todas las disciplinas' : sport }}</option>
           </select>
         </label>
         <label class="order-filter">
           <span>Ordenar por</span>
-          <select [(ngModel)]="selectedOrder" aria-label="Ordenar entrenadores">
+          <select [(ngModel)]="selectedOrder" (ngModelChange)="onFiltersChange()" aria-label="Ordenar entrenadores">
             <option value="nameAsc">Nombre A-Z</option>
             <option value="nameDesc">Nombre Z-A</option>
             <option value="newest">Más recientes</option>
@@ -61,7 +61,7 @@
             </tr>
           </thead>
           <tbody *ngIf="!listLoading; else loadingRow">
-            <tr *ngFor="let entrenador of filteredEntrenadores">
+            <tr *ngFor="let entrenador of paginatedEntrenadores">
               <td>{{ entrenador.nombre }}</td>
               <td>{{ entrenador.apellido }}</td>
               <td>{{ entrenador.email }}</td>
@@ -91,6 +91,11 @@
           </tbody>
         </ng-template>
       </div>
+      <app-pagination
+        [currentPage]="page"
+        [totalPages]="totalPages"
+        (pageChange)="goToPage($event)">
+      </app-pagination>
   </div>
 
   <div class="modal-backdrop" *ngIf="modalOpen" (click)="cerrarModal()">

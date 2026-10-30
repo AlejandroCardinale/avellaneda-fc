@@ -3,18 +3,21 @@ import { FormsModule } from '@angular/forms';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { PaginationComponent } from '../shared/pagination.component';
 import { Entrenador, EntrenadoresService } from './entrenadores.service';
 
 @Component({
   selector: 'app-entrenadores',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, PaginationComponent],
   templateUrl: './entrenadores.component.html',
   styleUrls: ['./entrenadores.component.css']
 })
 export class EntrenadoresComponent implements OnInit {
   form!: FormGroup;
   entrenadores: Entrenador[] = [];
+  page = 1;
+  pageSize = 10;
   modalOpen = false;
   confirmOpen = false;
   isEditMode = false;
@@ -84,10 +87,28 @@ export class EntrenadoresComponent implements OnInit {
       .filter((value): value is string => Boolean(value)))];
   }
 
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredEntrenadores.length / this.pageSize));
+  }
+
+  get paginatedEntrenadores(): Entrenador[] {
+    const start = (this.page - 1) * this.pageSize;
+    return this.filteredEntrenadores.slice(start, start + this.pageSize);
+  }
+
+  onFiltersChange(): void {
+    this.page = 1;
+  }
+
+  goToPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages) this.page = page;
+  }
+
   clearFilters(): void {
     this.search = '';
     this.selectedDeporte = 'Todos';
     this.selectedOrder = 'nameAsc';
+    this.page = 1;
   }
 
   private crearFormulario(): void {
@@ -108,6 +129,7 @@ export class EntrenadoresComponent implements OnInit {
     this.entrenadoresService.listar().subscribe({
       next: (data) => {
         this.entrenadores = data;
+        this.page = Math.min(this.page, this.totalPages);
         this.listLoading = false;
       },
       error: (error) => {

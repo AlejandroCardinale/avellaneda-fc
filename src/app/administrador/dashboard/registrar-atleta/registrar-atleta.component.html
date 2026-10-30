@@ -31,19 +31,19 @@
     <div class="athlete-filters">
       <label class="athlete-search">
         <span aria-hidden="true">⌕</span>
-        <input type="search" [(ngModel)]="search" placeholder="Buscar por nombre o correo..."
+        <input type="search" [(ngModel)]="search" (ngModelChange)="onFiltersChange()" placeholder="Buscar por nombre o correo..."
           aria-label="Buscar atletas" />
       </label>
       <label class="sport-filter">
         <span>Deporte</span>
-        <select [(ngModel)]="selectedDeporte" aria-label="Filtrar por deporte">
+        <select [(ngModel)]="selectedDeporte" (ngModelChange)="onFiltersChange()" aria-label="Filtrar por deporte">
           <option *ngFor="let sport of availableSports" [value]="sport">{{ sport === 'Todos' ? 'Todas las disciplinas' :
             sport }}</option>
         </select>
       </label>
       <label class="order-filter">
         <span>Ordenar por</span>
-        <select [(ngModel)]="selectedOrder" aria-label="Ordenar atletas">
+        <select [(ngModel)]="selectedOrder" (ngModelChange)="onFiltersChange()" aria-label="Ordenar atletas">
           <option value="nameAsc">Nombre A-Z</option>
           <option value="nameDesc">Nombre Z-A</option>
           <option value="newest">Más recientes</option>
@@ -68,7 +68,7 @@
         </thead>
 
         <tbody *ngIf="!athletesLoading; else loadingRow">
-          <tr *ngFor="let atleta of filteredAtletas">
+          <tr *ngFor="let atleta of paginatedAtletas">
             <td>{{ atleta.nombre }} {{ atleta.apellido }}</td>
             <td>{{ atleta.email }}</td>
             <td>{{ atleta.deporte || 'Sin deporte' }}</td>
@@ -99,6 +99,11 @@
         </tbody>
       </ng-template>
     </div>
+    <app-pagination
+      [currentPage]="page"
+      [totalPages]="totalPages"
+      (pageChange)="goToPage($event)">
+    </app-pagination>
   </div>
 
   <div class="modal-backdrop" *ngIf="selectedAtleta" (click)="cerrarDetalle()">

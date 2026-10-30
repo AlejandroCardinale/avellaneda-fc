@@ -1,0 +1,24 @@
+:host { display: block; }
+.profile-page { padding-top: 26px; }
+.profile-layout { align-items: start; display: grid; gap: 20px; grid-template-columns: minmax(240px, .75fr) minmax(0, 1.5fr); }
+.profile-card, .profile-form-card { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 22px; }
+.profile-card { text-align: center; }
+.profile-avatar { align-items: center; background: var(--forest); border-radius: 50%; color: #fff; display: flex; font-size: 23px; font-weight: 800; height: 68px; justify-content: center; margin: 0 auto 13px; width: 68px; }
+.profile-card h3 { font-size: 17px; margin: 0 0 5px; }
+.profile-email { color: var(--muted); font-size: 12px; margin-bottom: 14px; overflow-wrap: anywhere; }
+.profile-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 17px; }
+.profile-tags span { background: var(--lime); border-radius: 20px; color: var(--forest); font-size: 10px; font-weight: 700; padding: 5px 9px; }
+.profile-details { border-top: 1px solid var(--line); margin: 0; text-align: left; }
+.profile-details > div { border-bottom: 1px solid var(--line); display: grid; gap: 8px; grid-template-columns: 110px minmax(0, 1fr); padding: 10px 0; }
+.profile-details dt { color: var(--muted); font-size: 10px; font-weight: 700; }
+.profile-details dd { font-size: 11px; margin: 0; overflow-wrap: anywhere; }
+.profile-form-card .form-heading { margin-bottom: 18px; }
+.profile-form-card .form-heading h3 { margin: 0; }
+.profile-fields { margin-bottom: 18px; }
+.password-toggle { align-items: center; color: var(--ink); display: flex; font-size: 12px; gap: 8px; margin: 12px 0; }
+.password-toggle input { accent-color: var(--leaf); }
+.password-fields { background: #f8fafc; border: 1px solid var(--line); margin-top: 12px; padding: 14px; }
+.profile-form-card .form-actions { margin-top: 18px; }
+.profile-form-card .button:disabled { cursor: wait; opacity: .55; }
+@media (max-width: 900px) { .profile-layout { grid-template-columns: 1fr; } .profile-card { text-align: left; } .profile-avatar { margin-left: 0; } .profile-tags { justify-content: flex-start; } }
+@media (max-width: 620px) { .profile-details > div { grid-template-columns: 1fr; gap: 4px; } }

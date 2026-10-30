@@ -210,6 +210,18 @@ export class ReportesAdminComponent implements OnInit {
     const txt = (text: string, x: number, y: number, size: number, r: number, g: number, b: number, bold = false) =>
       cur().push(`${r} ${g} ${b} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${y} Td (${this.pdfString(text)}) Tj ET`);
 
+    const chartCard = (x: number, y: number, width: number, height: number, title: string): number => {
+      const top = y + height;
+      rect(x, y, width, height, 1, 1, 1);
+      line(x, y, x + width, y, 0.86, 0.9, 0.9);
+      line(x, top, x + width, top, 0.86, 0.9, 0.9);
+      line(x, y, x, top, 0.86, 0.9, 0.9);
+      line(x + width, y, x + width, top, 0.86, 0.9, 0.9);
+      txt(title, x + 12, top - 23, 10, 0.09, 0.25, 0.46, true);
+      line(x + 12, top - 30, x + width - 12, top - 30, 0.8, 0.85, 0.87);
+      return top - 42;
+    };
+
     // ── PÁGINA 1 — CABECERA ───────────────────────────────────────
     rect(0, 778, 595, 64, 0.09, 0.25, 0.46);
     txt('AVELLANEDA FC', 40, 815, 18, 1, 1, 1, true);
@@ -233,86 +245,101 @@ export class ReportesAdminComponent implements OnInit {
       txt(value,  cx + 10, cy + 10, 13, 0.09, 0.25, 0.46, true);
     });
 
-    // ── GRÁFICO 1: BARRAS HORIZONTALES — Atletas por disciplina ──
+    // ── GRÁFICOS — cuadrícula con áreas reservadas y límites de página ──
     const chartColors = [
       [0.03, 0.50, 0.55], [0.94, 0.63, 0.01], [0.14, 0.39, 0.67],
       [0.48, 0.62, 0.23], [0.82, 0.29, 0.36], [0.39, 0.33, 0.50],
       [0.32, 0.65, 0.46], [0.93, 0.42, 0.35]
     ];
     const disc = report.atletasPorDisciplina.filter(d => d.total > 0);
+    const att = report.asistenciaSemanal.slice(-8);
+    const disc2 = disc.slice(0, 8);
+    const res = report.recursosMasSolicitados.filter(r => r.total > 0).slice(0, 5);
+    const topChartHeight = Math.max(190, 70 + Math.min(disc.length, 7) * 18);
+    const bottomChartHeight = Math.max(
+      200,
+      70 + Math.max(disc2.length * 17, res.length * 27)
+    );
+    const chartGap = 20;
+    let chartsTop = 592;
+    if (chartsTop - topChartHeight - chartGap - bottomChartHeight < 45) {
+      newPage();
+      rect(0, 778, 595, 64, 0.09, 0.25, 0.46);
+      txt('AVELLANEDA FC — Graficos', 40, 815, 16, 1, 1, 1, true);
+      chartsTop = 760;
+    }
+    const topChartY = chartsTop - topChartHeight;
+    const bottomChartY = topChartY - chartGap - bottomChartHeight;
+    const leftChartX = 40;
+    const rightChartX = 305;
+    const chartWidth = 250;
+
+    // Barras horizontales: etiquetas, valores y barras usan renglones separados.
+    const discContentTop = chartCard(leftChartX, topChartY, chartWidth, topChartHeight, 'Atletas por disciplina');
     const maxDisc = Math.max(...disc.map(d => d.total), 1);
-    txt('Atletas por disciplina', 40, 582, 11, 0.09, 0.25, 0.46, true);
-    line(40, 576, 360, 576, 0.8, 0.85, 0.87);
     disc.slice(0, 7).forEach((d, i) => {
-      const by = 558 - i * 22;
-      const bw = Math.max(4, (d.total / maxDisc) * 280);
+      const rowY = discContentTop - 8 - i * 18;
       const [cr, cg, cb] = chartColors[i % chartColors.length];
-      rect(40, by, bw, 14, cr, cg, cb);
-      txt(d.nombre, 40 + bw + 6, by + 3, 7.5, 0.2, 0.28, 0.32);
-      txt(String(d.total), 40 + bw + 6, by - 5, 6, 0.5, 0.5, 0.5);
+      txt(d.nombre.substring(0, 27), leftChartX + 12, rowY, 7, 0.2, 0.28, 0.32);
+      txt(String(d.total), leftChartX + chartWidth - 25, rowY, 7, 0.2, 0.28, 0.32, true);
+      rect(leftChartX + 12, rowY - 8, Math.max(3, (d.total / maxDisc) * (chartWidth - 48)), 5, cr, cg, cb);
     });
 
-    // ── GRÁFICO 2: BARRAS VERTICALES — Asistencia semanal ────────
-    const att = report.asistenciaSemanal.slice(-8);
+    // Barras verticales con eje y etiquetas dentro del área reservada.
+    chartCard(rightChartX, topChartY, chartWidth, topChartHeight, 'Tendencia de asistencia (%)');
     if (att.length > 0) {
-      txt('Tendencia de asistencia (%)', 370, 582, 11, 0.09, 0.25, 0.46, true);
-      line(370, 576, 555, 576, 0.8, 0.85, 0.87);
-      const barW = Math.floor(160 / (att.length + 1));
+      const plotBottom = topChartY + 22;
+      const plotHeight = 88;
+      const plotLeft = rightChartX + 31;
+      const plotWidth = chartWidth - 45;
+      const step = plotWidth / att.length;
+      const barW = Math.max(8, Math.min(20, step - 5));
       att.forEach((a, i) => {
-        const bx = 375 + i * (barW + 2);
-        const bh = Math.max(2, (a.porcentaje / 100) * 100);
-        const by = 468;
-        // Gradiente simulado con 2 rectángulos
-        rect(bx, by, barW, bh, 0.14, 0.39, 0.67);
-        rect(bx, by + bh - 4, barW, 4, 0.09, 0.25, 0.46);
-        txt(`${a.porcentaje}%`, bx, by + bh + 3, 5.5, 0.2, 0.28, 0.32);
-        txt(a.periodo, bx - 1, by - 8, 5.5, 0.5, 0.5, 0.5);
+        const bx = plotLeft + i * step + (step - barW) / 2;
+        const bh = Math.max(2, (a.porcentaje / 100) * plotHeight);
+        rect(bx, plotBottom, barW, bh, 0.14, 0.39, 0.67);
+        rect(bx, plotBottom + bh - Math.min(3, bh), barW, Math.min(3, bh), 0.09, 0.25, 0.46);
+        txt(`${a.porcentaje}%`, bx - 2, plotBottom + bh + 4, 5, 0.2, 0.28, 0.32);
+        txt(a.periodo.substring(0, 8), bx - 4, plotBottom - 11, 5, 0.5, 0.5, 0.5);
       });
-      // Eje Y
       [0, 25, 50, 75, 100].forEach(v => {
-        const vy = 468 + (v / 100) * 100;
-        line(370, vy, 555, vy, 0.88, 0.9, 0.92, 0.3);
-        txt(`${v}%`, 358, vy - 2, 5, 0.6, 0.6, 0.6);
+        const vy = plotBottom + (v / 100) * plotHeight;
+        line(plotLeft, vy, rightChartX + chartWidth - 10, vy, 0.88, 0.9, 0.92, 0.3);
+        txt(`${v}%`, rightChartX + 7, vy - 2, 5, 0.6, 0.6, 0.6);
       });
     }
 
-    // ── GRÁFICO 3: TORTA / DONUT — Atletas por disciplina ───────────
-    const disc2 = report.atletasPorDisciplina.filter(d => d.total > 0);
+    // Donut y leyenda se mantienen en columnas independientes.
+    const donutContentTop = chartCard(leftChartX, bottomChartY, chartWidth, bottomChartHeight, 'Distribución por disciplina');
     if (disc2.length > 0) {
       const total2 = disc2.reduce((s, d) => s + d.total, 0);
-      txt('Distribucion por disciplina (torta)', 370, 460, 11, 0.09, 0.25, 0.46, true);
-      line(370, 454, 555, 454, 0.8, 0.85, 0.87);
-
-      // Centro y radio del donut
-      const cx2 = 440, cy2 = 360, R = 60, r2 = 30;
+      const cx2 = leftChartX + 68;
+      const cy2 = bottomChartY + bottomChartHeight / 2 - 5;
+      const R = 49;
+      const r2 = 25;
       this.drawPdfDonut(cur(), cx2, cy2, R, r2, disc2.map((d, i) => ({
         value: d.total,
         total: total2,
         color: chartColors[i % chartColors.length] as [number,number,number]
       })));
-
-      // Leyenda al lado
       disc2.slice(0, 8).forEach((d, i) => {
-        const ly = 435 - i * 14;
+        const ly = donutContentTop - 8 - i * 17;
         const [cr, cg, cb] = chartColors[i % chartColors.length];
-        rect(371, ly, 8, 8, cr, cg, cb);
-        txt(`${d.nombre} (${d.total})`, 384, ly + 1, 6.5, 0.2, 0.28, 0.32);
+        rect(leftChartX + 132, ly - 1, 7, 7, cr, cg, cb);
+        txt(`${d.nombre.substring(0, 18)} (${d.total})`, leftChartX + 144, ly, 6.5, 0.2, 0.28, 0.32);
       });
     }
 
-    // ── RECURSOS MÁS SOLICITADOS — barras horizontales ───────────
-    const res = report.recursosMasSolicitados.filter(r => r.total > 0);
+    // Ranking de recursos: cada valor y barra queda dentro de su propia fila.
+    const resourcesContentTop = chartCard(rightChartX, bottomChartY, chartWidth, bottomChartHeight, 'Recursos más solicitados');
     if (res.length > 0) {
-      const totalRes = res.reduce((s, r) => s + r.total, 0);
-      txt('Recursos mas solicitados', 40, 460, 11, 0.09, 0.25, 0.46, true);
-      line(40, 454, 330, 454, 0.8, 0.85, 0.87);
-      res.slice(0, 5).forEach((r, i) => {
-        const by2 = 436 - i * 18;
-        const bw2 = Math.max(4, (r.total / totalRes) * 240);
+      const maxResource = Math.max(...res.map(item => item.total), 1);
+      res.forEach((r, i) => {
+        const rowY = resourcesContentTop - 8 - i * 27;
         const [cr, cg, cb] = chartColors[i % chartColors.length];
-        rect(40, by2, bw2, 12, cr, cg, cb);
-        txt(r.nombre.substring(0, 22), 40 + bw2 + 5, by2 + 2, 7, 0.2, 0.28, 0.32);
-        txt(String(r.total), 40 + bw2 + 5, by2 - 5, 6, 0.5, 0.5, 0.5);
+        txt(r.nombre.substring(0, 25), rightChartX + 12, rowY, 7, 0.2, 0.28, 0.32);
+        txt(String(r.total), rightChartX + chartWidth - 26, rowY, 7, 0.2, 0.28, 0.32, true);
+        rect(rightChartX + 12, rowY - 9, Math.max(3, (r.total / maxResource) * (chartWidth - 48)), 5, cr, cg, cb);
       });
     }
 

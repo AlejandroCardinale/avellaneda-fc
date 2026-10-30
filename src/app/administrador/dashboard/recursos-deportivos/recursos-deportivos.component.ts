@@ -273,6 +273,10 @@ export class RecursosDeportivosComponent implements OnInit {
     return this.categorias.find(item => item.value === category)?.label || category;
   }
 
+  hasItemObservations(items: SolicitudAdminDetalle['items']): boolean {
+    return items.some(item => Boolean(item.observacion?.trim()));
+  }
+
   statusLabel(status: RecursoEstado): string {
     return this.estados.find(item => item.value === status)?.label || status;
   }

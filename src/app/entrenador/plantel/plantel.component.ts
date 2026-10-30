@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, HostListener, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AtletaEntrenador, EntrenadorDashboard, ResumenAsistenciaAtleta } from '../entrenador.service';
 import { EntrenadorViewBase } from '../entrenador-view.base';
@@ -23,6 +23,7 @@ export class PlantelComponent extends EntrenadorViewBase implements OnInit {
   athleteDetailsLoading = false;
   athleteDetailsError = '';
   private pendingLoads = 2;
+  private attendanceRequestId = 0;
 
   ngOnInit(): void {
     this.service.dashboard().subscribe({
@@ -59,22 +60,36 @@ export class PlantelComponent extends EntrenadorViewBase implements OnInit {
     this.selectedAthlete = athlete;
     this.athleteAttendance = null;
     this.athleteDetailsError = '';
+    this.loadAthleteAttendance(athlete);
+  }
+
+  private loadAthleteAttendance(athlete: AtletaEntrenador): void {
+    const requestId = ++this.attendanceRequestId;
+    this.athleteDetailsError = '';
     this.athleteDetailsLoading = true;
     this.service.resumenAsistenciaAtleta(athlete.id).subscribe({
       next: summary => {
-        if (this.selectedAthlete?.id !== athlete.id) return;
+        if (requestId !== this.attendanceRequestId || this.selectedAthlete?.id !== athlete.id) return;
         this.athleteAttendance = summary;
         this.athleteDetailsLoading = false;
       },
       error: error => {
-        if (this.selectedAthlete?.id !== athlete.id) return;
+        if (requestId !== this.attendanceRequestId || this.selectedAthlete?.id !== athlete.id) return;
         this.athleteDetailsError = error?.error?.message || 'No se pudo cargar la asistencia del atleta.';
         this.athleteDetailsLoading = false;
       }
     });
   }
 
+  @HostListener('window:focus')
+  refreshAttendanceOnFocus(): void {
+    if (this.selectedAthlete && !this.athleteDetailsLoading) {
+      this.loadAthleteAttendance(this.selectedAthlete);
+    }
+  }
+
   closeAthleteDetails(): void {
+    this.attendanceRequestId += 1;
     this.selectedAthlete = null;
     this.athleteAttendance = null;
     this.athleteDetailsError = '';

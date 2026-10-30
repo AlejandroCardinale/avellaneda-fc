@@ -17,5 +17,9 @@ export const entrenadorRoutes: Routes = [
   {
     path: 'solicitudes',
     loadComponent: () => import('./solicitudes/solicitudes.component').then(m => m.SolicitudComponent)
+  },
+  {
+    path: 'perfil',
+    loadComponent: () => import('./perfil/perfil.component').then(m => m.PerfilComponent)
   }
 ];

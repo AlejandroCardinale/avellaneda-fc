@@ -84,6 +84,20 @@ async function migrate() {
     } else {
       console.log('ℹ️ Ya existe un índice único para DNI en usuarios.');
     }
+
+    const [coachObservationColumns] = await connection.query(`
+      SELECT COLUMN_NAME
+      FROM INFORMATION_SCHEMA.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'entrenadores'
+        AND COLUMN_NAME = 'observaciones'
+    `);
+    if (coachObservationColumns.length === 0) {
+      await connection.query('ALTER TABLE entrenadores ADD COLUMN observaciones TEXT NULL');
+      console.log('✅ Columna observaciones añadida a tabla entrenadores.');
+    } else {
+      console.log('ℹ️ La columna observaciones ya existe en tabla entrenadores.');
+    }
   } catch (error) {
     console.error('❌ Error ejecutando la migración:', error.message);
     throw error;

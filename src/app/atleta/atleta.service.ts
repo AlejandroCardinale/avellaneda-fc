@@ -10,6 +10,7 @@ export interface AtletaPerfil {
   apellido: string;
   email: string;
   telefono?: string | null;
+  direccion?: string;
   dni?: string;
   fecha_nacimiento?: string | null;
   fecha_alta?: string;
@@ -57,7 +58,9 @@ export interface ResumenAsistencias {
 export interface ActualizarPerfilPayload {
   nombre: string;
   apellido: string;
+  email: string;
   telefono?: string;
+  direccion?: string;
   password_actual?: string;
   password_nueva?: string;
 }
@@ -72,7 +75,7 @@ export class AtletaService {
     return this.http.get<AtletaPerfil>(`${this.API}/perfil`);
   }
 
-  actualizarPerfil(payload: ActualizarPerfilPayload): Observable<{ message: string }> {
+  actualizarPerfilAtleta(payload: ActualizarPerfilPayload): Observable<{ message: string }> {
     return this.http.put<{ message: string }>(`${this.API}/perfil`, payload);
   }
 

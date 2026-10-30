@@ -4,12 +4,13 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
+import { PaginationComponent } from '../shared/pagination.component';
 import { AtletaListado, RegistrarAtletaResponse, RegistrarAtletaService, ActualizarAtletaResponse } from './registrar-atleta.service';
 
 @Component({
   selector: 'app-registrar-atleta',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, PaginationComponent],
   templateUrl: './registrar-atleta.component.html',
   styleUrl: './registrar-atleta.component.css'
 })
@@ -27,6 +28,8 @@ export class RegistrarAtletaComponent implements OnInit {
   errorMessage = '';
   successMessage = '';
   atletas: AtletaListado[] = [];
+  page = 1;
+  pageSize = 10;
   search = '';
   selectedDeporte = 'Todos';
   selectedOrder: 'nameAsc' | 'nameDesc' | 'newest' | 'oldest' = 'nameAsc';
@@ -148,10 +151,28 @@ export class RegistrarAtletaComponent implements OnInit {
     return ['Todos', ...new Set(this.atletas.map(atleta => atleta.deporte).filter((value): value is string => Boolean(value)))];
   }
 
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredAtletas.length / this.pageSize));
+  }
+
+  get paginatedAtletas(): AtletaListado[] {
+    const start = (this.page - 1) * this.pageSize;
+    return this.filteredAtletas.slice(start, start + this.pageSize);
+  }
+
+  onFiltersChange(): void {
+    this.page = 1;
+  }
+
+  goToPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages) this.page = page;
+  }
+
   clearFilters(): void {
     this.search = '';
     this.selectedDeporte = 'Todos';
     this.selectedOrder = 'nameAsc';
+    this.page = 1;
   }
 
   cargarAtletas(): void {
@@ -159,6 +180,7 @@ export class RegistrarAtletaComponent implements OnInit {
     this.registrarAtletaService.getAtletas().subscribe({
       next: (data) => {
         this.atletas = data;
+        this.page = Math.min(this.page, this.totalPages);
         this.athletesLoading = false;
       },
       error: () => {
