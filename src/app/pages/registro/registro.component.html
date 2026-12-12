@@ -128,20 +128,24 @@
           <div class="rol-selector">
             <label class="rol-option" [class.selected]="f['rol'].value === 'atleta'" (click)="setRol('atleta')">
               <input type="radio" formControlName="rol" value="atleta" hidden>
-              <div class="rol-icon">🏃</div>
+              <div class="rol-icon rol-icon--atleta"><i class="fa-solid fa-person-running" aria-hidden="true"></i></div>
               <strong>Atleta</strong>
               <small>Soy deportista del club</small>
             </label>
             <label class="rol-option" [class.selected]="f['rol'].value === 'entrenador'" (click)="setRol('entrenador')">
               <input type="radio" formControlName="rol" value="entrenador" hidden>
-              <div class="rol-icon">🧑‍🏫</div>
+              <div class="rol-icon rol-icon--entrenador"><svg class="rol-svg" viewBox="0 0 64 64" aria-hidden="true">
+                  <path d="M16 12 H22 M42 12 H48 a4 4 0 0 1 4 4 V56 a4 4 0 0 1 -4 4 H16 a4 4 0 0 1 -4 -4 V16 a4 4 0 0 1 4 -4" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+                  <path d="M22 8 H27 a5 5 0 0 1 10 0 H42 V17 H22 Z" fill="currentColor"/>
+                  <circle cx="32" cy="7" r="2.2" fill="#166534"/>
+                </svg></div>
               <strong>Entrenador</strong>
               <small>Entreno equipos del club</small>
             </label>
             <label class="rol-option" [class.selected]="f['rol'].value === 'administrador'"
               (click)="setRol('administrador')">
               <input type="radio" formControlName="rol" value="administrador" hidden>
-              <div class="rol-icon">⚙️</div>
+              <div class="rol-icon rol-icon--admin"><i class="fa-solid fa-user-tie" aria-hidden="true"></i></div>
               <strong>Administrador</strong>
               <small>Gestiono el club</small>
             </label>
@@ -335,4 +339,4 @@
     </div>
   </div>
 
-</div>
+</div>

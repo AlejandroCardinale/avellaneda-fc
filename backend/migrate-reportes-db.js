@@ -76,6 +76,69 @@ async function ddl(conn, sql) {
     `);
     console.log(' Trigger trg_actualizar_estadisticas_asistencia');
 
+    // ── TRIGGER (corrección de asistencia) ─────────────────────────
+    // El entrenador corrige asistencias con INSERT ... ON DUPLICATE KEY UPDATE.
+    // Cuando la fila ya existe se ejecuta un UPDATE, que no dispara el trigger
+    // de INSERT: este segundo trigger mantiene las estadísticas al día.
+    await ddl(conn, `DROP TRIGGER IF EXISTS trg_actualizar_estadisticas_asistencia_upd`);
+    await ddl(conn, `
+      CREATE TRIGGER trg_actualizar_estadisticas_asistencia_upd
+      AFTER UPDATE ON asistencias
+      FOR EACH ROW
+      BEGIN
+        DECLARE v_total   INT DEFAULT 0;
+        DECLARE v_present INT DEFAULT 0;
+        IF NEW.presente <> OLD.presente THEN
+          SELECT COUNT(*),
+                 SUM(CASE WHEN presente = TRUE THEN 1 ELSE 0 END)
+          INTO v_total, v_present
+          FROM asistencias WHERE atleta_id = NEW.atleta_id;
+
+          INSERT INTO estadisticas_asistencia
+            (atleta_id, total_sesiones, total_presentes, porcentaje)
+          VALUES
+            (NEW.atleta_id, v_total, COALESCE(v_present,0),
+             fn_porcentaje_asistencia(NEW.atleta_id))
+          ON DUPLICATE KEY UPDATE
+            total_sesiones       = v_total,
+            total_presentes      = COALESCE(v_present, 0),
+            porcentaje           = fn_porcentaje_asistencia(NEW.atleta_id),
+            ultima_actualizacion = NOW();
+        END IF;
+      END
+    `);
+    console.log(' Trigger trg_actualizar_estadisticas_asistencia_upd');
+
+    // ── TRIGGER (baja de asistencia) ───────────────────────────────
+    // Si se borra una asistencia (p. ej. al eliminar una sesión de prueba),
+    // recalcula el resumen del atleta; si ya no le quedan asistencias, lo borra.
+    await ddl(conn, `DROP TRIGGER IF EXISTS trg_actualizar_estadisticas_asistencia_del`);
+    await ddl(conn, `
+      CREATE TRIGGER trg_actualizar_estadisticas_asistencia_del
+      AFTER DELETE ON asistencias
+      FOR EACH ROW
+      BEGIN
+        DECLARE v_total   INT DEFAULT 0;
+        DECLARE v_present INT DEFAULT 0;
+        SELECT COUNT(*),
+               SUM(CASE WHEN presente = TRUE THEN 1 ELSE 0 END)
+        INTO v_total, v_present
+        FROM asistencias WHERE atleta_id = OLD.atleta_id;
+
+        IF v_total = 0 THEN
+          DELETE FROM estadisticas_asistencia WHERE atleta_id = OLD.atleta_id;
+        ELSE
+          UPDATE estadisticas_asistencia
+             SET total_sesiones       = v_total,
+                 total_presentes      = COALESCE(v_present, 0),
+                 porcentaje           = fn_porcentaje_asistencia(OLD.atleta_id),
+                 ultima_actualizacion = NOW()
+           WHERE atleta_id = OLD.atleta_id;
+        END IF;
+      END
+    `);
+    console.log(' Trigger trg_actualizar_estadisticas_asistencia_del');
+
     // ── STORED PROCEDURE ───────────────────────────────────────────
     await ddl(conn, `DROP PROCEDURE IF EXISTS sp_reporte_general`);
     await ddl(conn, `
