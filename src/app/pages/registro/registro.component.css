@@ -69,9 +69,26 @@
 }
 
 .rol-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 24px;
-  line-height: 1;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(15, 30, 61, 0.18);
+  transition: transform 0.2s ease;
 }
+
+.rol-svg { width: 34px; height: 34px; }
+
+.rol-icon--atleta     { background: linear-gradient(135deg, #2563eb, #1e40af); }
+.rol-icon--entrenador { background: linear-gradient(135deg, #16a34a, #166534); }
+.rol-icon--admin      { background: linear-gradient(135deg, #0f1e3d, #334155); }
+
+.rol-option:hover .rol-icon,
+.rol-option.selected .rol-icon { transform: scale(1.08); }
 
 .rol-option strong {
   font-size: 13px;
