@@ -11,14 +11,9 @@
     </div>
   </div>
 
-  <div class="alert alert-error" *ngIf="errorMessage">
-    {{ errorMessage }}
-  </div>
-
-  <div class="alert alert-success" *ngIf="successMessage">
-    {{ successMessage }}
-  </div>
-
+      <div class="alert alert-success" *ngIf="successMessage">
+            {{ successMessage }}
+        </div>
   <div class="table-panel">
     <div class="table-header">
       <div>
@@ -177,6 +172,10 @@
 
       <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
         <div class="modal-body">
+          <div class="alert alert-error" *ngIf="errorMessage">
+            {{ errorMessage }}
+          </div>
+
           <div class="form-section">
             <h3>Información personal</h3>
             <div class="field-grid">
