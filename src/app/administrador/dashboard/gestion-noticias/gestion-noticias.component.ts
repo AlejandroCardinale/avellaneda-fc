@@ -158,6 +158,13 @@ export class GestionNoticiasComponent implements OnInit {
     this.noticiaDetalle = noticia;
   }
 
+  // Párrafos del contenido completo (separados por una línea en blanco)
+  parrafos(noticia: Noticia): string[] {
+    const texto = (noticia.contenido || '').trim();
+    if (!texto || texto === noticia.descripcion.trim()) return [];
+    return texto.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  }
+
   cerrarDetalle(): void {
     this.noticiaDetalle = null;
   }

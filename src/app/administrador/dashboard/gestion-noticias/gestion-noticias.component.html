@@ -97,7 +97,15 @@
           <time><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ formatDate(n.fecha_publicacion) }}</time>
         </div>
         <p class="detail-summary">{{ n.descripcion }}</p>
-        <p class="detail-content" *ngIf="n.contenido && n.contenido.trim() !== n.descripcion.trim()">{{ n.contenido }}</p>
+        <div class="detail-content">
+          <p *ngFor="let p of parrafos(n)">{{ p }}</p>
+          <p class="detail-empty" *ngIf="!parrafos(n).length">Esta noticia todavía no tiene un texto completo. Podés agregarlo desde "Editar".</p>
+        </div>
+        <dl class="detail-info">
+          <div><dt>Publicada por</dt><dd>{{ n.autor || 'Administración' }}</dd></div>
+          <div><dt>Fecha de publicación</dt><dd>{{ formatDate(n.fecha_publicacion) }}</dd></div>
+          <div *ngIf="n.fecha_actualizacion"><dt>Última modificación</dt><dd>{{ formatDate(n.fecha_actualizacion) }}</dd></div>
+        </dl>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" (click)="cerrarDetalle()">Cerrar</button>

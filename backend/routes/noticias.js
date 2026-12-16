@@ -93,7 +93,9 @@ const selectFields = `
     WHEN creado_en > NOW() THEN 'programada'
     ELSE 'borrador'
   END AS estado,
-  DATE_FORMAT(creado_en, '%Y-%m-%dT%H:%i:%s') AS fecha_publicacion
+  DATE_FORMAT(creado_en, '%Y-%m-%dT%H:%i:%s') AS fecha_publicacion,
+  DATE_FORMAT(actualizado_en, '%Y-%m-%dT%H:%i:%s') AS fecha_actualizacion,
+  (SELECT CONCAT(u.nombre, ' ', u.apellido) FROM usuarios u WHERE u.id = noticias.creado_por) AS autor
 `;
 
 router.get('/', async (req, res) => {

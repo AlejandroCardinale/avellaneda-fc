@@ -16,6 +16,8 @@ export interface Noticia {
   publicada: boolean;
   estado: NoticiaEstado;
   fecha_publicacion: string;
+  fecha_actualizacion?: string | null;
+  autor?: string | null;
 }
 
 export interface NoticiaPayload {
