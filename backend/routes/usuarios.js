@@ -99,16 +99,61 @@ router.patch('/:id/activo', async (req, res) => {
 });
 
 router.delete('/:id', async (req, res) => {
-  if (Number(req.params.id) === Number(req.usuario.id)) {
+  const id = Number(req.params.id);
+  if (id === Number(req.usuario.id)) {
     return res.status(409).json({ message: 'No puedes eliminar tu propia cuenta.' });
   }
+
+  /**
+   * Un usuario con historial (asistencias, sesiones dictadas, noticias o
+   * eventos publicados, reservas o pedidos de recursos) no se borra: se
+   * perderían datos de los reportes. En ese caso se sugiere suspenderlo.
+   * Si no tiene historial, se borran en una transacción su perfil de
+   * atleta/entrenador y la cuenta.
+   */
+  let connection;
   try {
-    const [result] = await pool.execute('DELETE FROM usuarios WHERE id = ?', [req.params.id]);
-    if (!result.affectedRows) return res.status(404).json({ message: 'Usuario no encontrado.' });
+    connection = await pool.getConnection();
+    const [[usuario]] = await connection.execute('SELECT id FROM usuarios WHERE id = ?', [id]);
+    if (!usuario) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    const [[historial]] = await connection.execute(`
+      SELECT
+        (SELECT COUNT(*) FROM asistencias x JOIN atletas a ON a.id = x.atleta_id WHERE a.usuario_id = ?) AS asistencias,
+        (SELECT COUNT(*) FROM sesiones s JOIN entrenadores e ON e.id = s.entrenador_id WHERE e.usuario_id = ?) AS sesiones,
+        (SELECT COUNT(*) FROM noticias WHERE creado_por = ?) AS noticias,
+        (SELECT COUNT(*) FROM eventos WHERE creado_por = ?) AS eventos,
+        (SELECT COUNT(*) FROM reservas WHERE usuario_id = ?) AS reservas,
+        (SELECT COUNT(*) FROM solicitudes WHERE usuario_id = ?) AS solicitudes`,
+      [id, id, id, id, id, id]);
+
+    const motivos = [];
+    if (historial.asistencias) motivos.push(`${historial.asistencias} asistencias registradas`);
+    if (historial.sesiones)    motivos.push(`${historial.sesiones} sesiones de entrenamiento`);
+    if (historial.noticias)    motivos.push(`${historial.noticias} noticias publicadas`);
+    if (historial.eventos)     motivos.push(`${historial.eventos} eventos creados`);
+    if (historial.reservas)    motivos.push(`${historial.reservas} reservas`);
+    if (historial.solicitudes) motivos.push(`${historial.solicitudes} solicitudes de recursos`);
+    if (motivos.length) {
+      return res.status(409).json({
+        message: `No se puede eliminar porque tiene historial en el club (${motivos.join(', ')}). Para quitarle el acceso, usá "Suspender".`,
+        code: 'USUARIO_CON_HISTORIAL'
+      });
+    }
+
+    await connection.beginTransaction();
+    await connection.execute('DELETE FROM refresh_tokens WHERE usuario_id = ?', [id]);
+    await connection.execute('DELETE FROM atletas WHERE usuario_id = ?', [id]);
+    await connection.execute('DELETE FROM entrenadores WHERE usuario_id = ?', [id]);
+    await connection.execute('DELETE FROM usuarios WHERE id = ?', [id]);
+    await connection.commit();
     return res.json({ message: 'Usuario eliminado.' });
   } catch (error) {
+    if (connection) await connection.rollback().catch(() => {});
     console.error('[usuarios delete]', error);
     return res.status(500).json({ message: 'Error al eliminar usuario.' });
+  } finally {
+    if (connection) connection.release();
   }
 });
 
