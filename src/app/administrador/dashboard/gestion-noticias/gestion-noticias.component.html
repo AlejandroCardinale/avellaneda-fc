@@ -81,25 +81,34 @@
 
   <div class="modal-backdrop" *ngIf="noticiaDetalle as n" (click)="cerrarDetalle()">
     <article class="news-modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="news-detail-title" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div>
-          <p class="detail-eyebrow">Detalle de la noticia</p>
-          <h2 id="news-detail-title">{{ n.titulo }}</h2>
+      <div class="preview-bar">
+        <span><i class="fa-regular fa-eye" aria-hidden="true"></i> Vista previa: así se ve en el sitio público</span>
+        <div class="preview-bar-actions">
+          <span class="preview-status" [class]="'preview-status status-' + n.estado">{{ n.estado }}</span>
+          <button type="button" class="detail-close" aria-label="Cerrar" (click)="cerrarDetalle()">&times;</button>
         </div>
-        <button type="button" class="detail-close" aria-label="Cerrar" (click)="cerrarDetalle()">&times;</button>
       </div>
-      <div class="modal-body">
-        <img class="detail-image" [src]="n.imagen_url || 'images/football_pitch.png'" [alt]="n.titulo" />
-        <div class="detail-meta">
-          <span class="category-badge">{{ n.categoria }}</span>
-          <span class="status-badge" [class]="'status-' + n.estado">{{ n.estado }}</span>
-          <span *ngIf="n.destacada" class="detail-featured"><i class="fa-solid fa-star" aria-hidden="true"></i> Destacada</span>
-          <time><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ formatDate(n.fecha_publicacion) }}</time>
+
+      <header class="preview-hero">
+        <div class="preview-pills">
+          <span class="preview-category">{{ n.categoria }}</span>
+          <span class="preview-featured" *ngIf="n.destacada"><i class="fa-solid fa-star" aria-hidden="true"></i> Destacada</span>
         </div>
-        <p class="detail-summary">{{ n.descripcion }}</p>
-        <div class="detail-content">
+        <h2 id="news-detail-title" class="preview-headline">{{ n.titulo }}</h2>
+        <div class="preview-meta">
+          <span><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ formatDate(n.fecha_publicacion) }}</span>
+          <span class="preview-sep">•</span>
+          <span><i class="fa-solid fa-user-pen" aria-hidden="true"></i> Prensa Avellaneda FC</span>
+        </div>
+      </header>
+
+      <div class="preview-body">
+        <img class="preview-cover" [src]="n.imagen_url || 'images/football_pitch.png'" [alt]="n.titulo" />
+        <p class="preview-lead">{{ n.descripcion }}</p>
+        <hr class="preview-divider" />
+        <div class="preview-content">
           <p *ngFor="let p of parrafos(n)">{{ p }}</p>
-          <p class="detail-empty" *ngIf="!parrafos(n).length">Esta noticia todavía no tiene un texto completo. Podés agregarlo desde "Editar".</p>
+          <p class="detail-empty" *ngIf="!parrafos(n).length">Esta noticia todavía no tiene un texto completo. Podés agregarlo desde "Editar noticia".</p>
         </div>
         <dl class="detail-info">
           <div><dt>Publicada por</dt><dd>{{ n.autor || 'Administración' }}</dd></div>
@@ -107,9 +116,10 @@
           <div *ngIf="n.fecha_actualizacion"><dt>Última modificación</dt><dd>{{ formatDate(n.fecha_actualizacion) }}</dd></div>
         </dl>
       </div>
+
       <div class="modal-footer">
         <button type="button" class="btn btn-ghost" (click)="cerrarDetalle()">Cerrar</button>
-        <button type="button" class="btn btn-primary" (click)="editarDesdeDetalle()">Editar</button>
+        <button type="button" class="btn btn-primary" (click)="editarDesdeDetalle()">Editar noticia</button>
       </div>
     </article>
   </div>
