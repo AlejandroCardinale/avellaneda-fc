@@ -29,7 +29,7 @@
   <section class="listing-section">
     <div class="listing-toolbar">
       <div class="search-box">
-        <span aria-hidden="true">&#128269;</span>
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
         <input type="search" [(ngModel)]="search" [ngModelOptions]="{standalone: true}" (keyup.enter)="onSearch()" placeholder="Buscar por título o contenido" />
       </div>
       <div class="filter-group" aria-label="Filtrar noticias por estado">
@@ -62,7 +62,7 @@
         <div class="card-actions">
           <button type="button" class="action-view" (click)="ver(noticia)">Ver</button>
           <button type="button" class="action-edit" (click)="editar(noticia)">Editar</button>
-          <button type="button" class="action-delete" (click)="eliminar(noticia)" aria-label="Eliminar noticia">&#128465;</button>
+          <button type="button" class="action-delete" (click)="eliminar(noticia)" aria-label="Eliminar noticia" title="Eliminar"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
         </div>
       </article>
       <div class="empty-state" *ngIf="!noticias.length">No hay noticias que coincidan con los filtros.</div>
@@ -78,6 +78,33 @@
       </div>
     </footer>
   </section>
+
+  <div class="modal-backdrop" *ngIf="noticiaDetalle as n" (click)="cerrarDetalle()">
+    <article class="news-modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="news-detail-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <p class="detail-eyebrow">Detalle de la noticia</p>
+          <h2 id="news-detail-title">{{ n.titulo }}</h2>
+        </div>
+        <button type="button" class="detail-close" aria-label="Cerrar" (click)="cerrarDetalle()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <img class="detail-image" [src]="n.imagen_url || 'images/football_pitch.png'" [alt]="n.titulo" />
+        <div class="detail-meta">
+          <span class="category-badge">{{ n.categoria }}</span>
+          <span class="status-badge" [class]="'status-' + n.estado">{{ n.estado }}</span>
+          <span *ngIf="n.destacada" class="detail-featured"><i class="fa-solid fa-star" aria-hidden="true"></i> Destacada</span>
+          <time><i class="fa-regular fa-calendar" aria-hidden="true"></i> {{ formatDate(n.fecha_publicacion) }}</time>
+        </div>
+        <p class="detail-summary">{{ n.descripcion }}</p>
+        <p class="detail-content" *ngIf="n.contenido && n.contenido.trim() !== n.descripcion.trim()">{{ n.contenido }}</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" (click)="cerrarDetalle()">Cerrar</button>
+        <button type="button" class="btn btn-primary" (click)="editarDesdeDetalle()">Editar</button>
+      </div>
+    </article>
+  </div>
 
   <div class="modal-backdrop" *ngIf="modalOpen" (click)="cerrarModal()">
     <div class="news-modal" role="dialog" aria-modal="true" aria-labelledby="news-modal-title" (click)="$event.stopPropagation()">

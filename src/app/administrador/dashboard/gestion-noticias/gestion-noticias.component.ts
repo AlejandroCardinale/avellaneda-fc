@@ -151,9 +151,21 @@ export class GestionNoticiasComponent implements OnInit {
     reader.readAsDataURL(file);
   }
 
+  // Noticia que se muestra en el modal de detalle (botón Ver)
+  noticiaDetalle: Noticia | null = null;
+
   ver(noticia: Noticia): void {
-    this.successMessage = `${noticia.titulo}: ${noticia.descripcion}`;
-    this.errorMessage = '';
+    this.noticiaDetalle = noticia;
+  }
+
+  cerrarDetalle(): void {
+    this.noticiaDetalle = null;
+  }
+
+  editarDesdeDetalle(): void {
+    const noticia = this.noticiaDetalle;
+    this.noticiaDetalle = null;
+    if (noticia) this.editar(noticia);
   }
 
   // Noticia pendiente de confirmación de borrado (abre el modal)
