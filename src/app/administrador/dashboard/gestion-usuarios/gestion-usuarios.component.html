@@ -31,7 +31,7 @@
     <div class="results-count">Mostrando {{ usuarios.length }} de {{ total }} usuarios</div>
   </div>
 
-  <p class="feedback-error" *ngIf="modalError && !editUser && !deleteUser" role="alert">{{ modalError }}</p>
+  <p class="feedback-error" *ngIf="modalError && !deleteUser" role="alert">{{ modalError }}</p>
 
   <div class="table-wrap">
     <table>
@@ -65,7 +65,16 @@
           <td>
             <div class="actions">
               <button type="button" class="btn-action btn-view" (click)="ver(user)">Ver</button>
-              <button type="button" class="btn-action btn-edit" (click)="abrirEdicion(user)">Editar</button>
+              <button
+                type="button"
+                class="btn-action"
+                [class.btn-suspend]="user.activo"
+                [class.btn-activate]="!user.activo"
+                [disabled]="togglingId === user.id"
+                [title]="user.activo ? 'Suspender la cuenta: el usuario no podrá iniciar sesión' : 'Reactivar la cuenta'"
+                (click)="toggleActivo(user)">
+                {{ togglingId === user.id ? '...' : (user.activo ? 'Suspender' : 'Activar') }}
+              </button>
               <button type="button" class="btn-action btn-delete" (click)="solicitarEliminacion(user)">Eliminar</button>
             </div>
           </td>
@@ -104,37 +113,6 @@
       <footer class="modal-actions">
         <button class="modal-button secondary" type="button" (click)="cerrarDetalle()">Cerrar</button>
       </footer>
-    </section>
-  </div>
-
-  <div class="modal-backdrop" *ngIf="editUser" (click)="cerrarEdicion()">
-    <section class="user-modal" role="dialog" aria-modal="true" aria-labelledby="edit-user-title" (click)="$event.stopPropagation()">
-      <header class="modal-heading">
-        <div>
-          <span class="modal-eyebrow">Administración de cuenta</span>
-          <h2 id="edit-user-title">Editar usuario</h2>
-        </div>
-        <button class="modal-close" type="button" aria-label="Cerrar" (click)="cerrarEdicion()">×</button>
-      </header>
-      <p class="modal-user-name">{{ editUser.nombre }} {{ editUser.apellido }} <span>{{ editUser.email }}</span></p>
-      <form (ngSubmit)="guardarEdicion()">
-        <label class="modal-field">Rol
-          <select name="rol" [(ngModel)]="editValues.rol">
-            <option *ngFor="let role of editableRoles" [value]="role.value">{{ role.label }}</option>
-          </select>
-        </label>
-        <label class="modal-field">Estado de la cuenta
-          <select name="activo" [ngModel]="editValues.activo" (ngModelChange)="editValues.activo = $event === true || $event === 'true'">
-            <option [ngValue]="true">Activo</option>
-            <option [ngValue]="false">Inactivo</option>
-          </select>
-        </label>
-        <p class="feedback-error" *ngIf="modalError" role="alert">{{ modalError }}</p>
-        <footer class="modal-actions">
-          <button class="modal-button secondary" type="button" (click)="cerrarEdicion()">Cancelar</button>
-          <button class="modal-button primary" type="submit" [disabled]="saving">{{ saving ? 'Guardando...' : 'Guardar cambios' }}</button>
-        </footer>
-      </form>
     </section>
   </div>
 

@@ -22,8 +22,9 @@
  * ============================================================
  */
 const jwt = require('jsonwebtoken');
+const pool = require('../db');
 
-const authMiddleware = (req, res, next) => {
+const authMiddleware = async (req, res, next) => {
   const header = req.headers['authorization'];
 
   // Verificar que venga el header con formato correcto
@@ -41,10 +42,26 @@ const authMiddleware = (req, res, next) => {
      * Si falla cualquiera, lanza una excepción y se ejecuta el catch.
      */
     req.usuario = jwt.verify(token, process.env.JWT_SECRET);
-    next(); // Token válido → continúa al handler de la ruta
   } catch {
     return res.status(401).json({ message: 'Token inválido o expirado.' });
   }
+
+  /**
+   * Aunque el token sea válido, la cuenta pudo haber sido suspendida por el
+   * administrador después del login. Se consulta el estado actual en la BD
+   * para cortar el acceso de inmediato.
+   */
+  try {
+    const [rows] = await pool.execute('SELECT activo FROM usuarios WHERE id = ?', [req.usuario.id]);
+    if (!rows.length || !rows[0].activo) {
+      return res.status(403).json({ message: 'Tu cuenta está suspendida. Contactá al administrador.', code: 'CUENTA_INACTIVA' });
+    }
+  } catch (err) {
+    console.error('[auth middleware]', err);
+    return res.status(500).json({ message: 'Error interno del servidor.' });
+  }
+
+  next(); // Token válido y cuenta activa → continúa al handler de la ruta
 };
 
 module.exports = authMiddleware;

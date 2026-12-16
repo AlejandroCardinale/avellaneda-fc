@@ -46,6 +46,16 @@ export const authInterceptor: HttpInterceptorFn = (
   return next(authReq).pipe(
     catchError((err: HttpErrorResponse) => {
       /**
+       * Si el administrador suspendió la cuenta mientras la sesión estaba
+       * abierta, el backend responde 403 con code CUENTA_INACTIVA:
+       * se cierra la sesión local y se vuelve al login.
+       */
+      if (err.status === 403 && err.error?.code === 'CUENTA_INACTIVA') {
+        auth.logout().subscribe({ error: () => {} });
+        router.navigate(['/login'], { queryParams: { suspendida: 1 } });
+        return throwError(() => err);
+      }
+      /**
        * Si el servidor responde 401 y NO es una petición de auth
        * (evitamos bucle infinito en /login, /register, /refresh):
        */

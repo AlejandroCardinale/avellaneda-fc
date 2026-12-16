@@ -261,7 +261,7 @@ router.post('/login', async (req, res) => {
   try {
     // Buscar usuario por email, incluyendo el nombre del rol (JOIN)
     const [rows] = await pool.execute(
-      `SELECT u.id, u.nombre, u.apellido, u.email, u.password_hash, u.avatar_url, u.activo, r.nombre AS rol
+      `SELECT u.id, u.nombre, u.apellido, u.email, u.password_hash, u.avatar_url, u.activo, u.estado_registro, r.nombre AS rol
        FROM usuarios u JOIN roles r ON r.id = u.rol_id
        WHERE u.email = ?`,
       [email.toLowerCase().trim()]
@@ -330,13 +330,18 @@ router.post('/login', async (req, res) => {
  * Se usa JWT_REFRESH_SECRET (diferente al secreto del access_token)
  * para que el refresh_token no pueda usarse como access_token.
  */
-router.post('/refresh', (req, res) => {
+router.post('/refresh', async (req, res) => {
   const { token } = req.body;
   if (!token) return res.status(400).json({ message: 'Token requerido.' });
 
   try {
     // Verificar el refresh_token con su clave secreta propia
     const payload      = jwt.verify(token, JWT_REFRESH_SECRET);
+    // Una cuenta suspendida no puede renovar su sesión
+    const [rows] = await pool.execute('SELECT activo FROM usuarios WHERE id = ?', [payload.id]);
+    if (!rows.length || !rows[0].activo) {
+      return res.status(403).json({ message: 'Tu cuenta está suspendida. Contactá al administrador.', code: 'CUENTA_INACTIVA' });
+    }
     // Generar un nuevo access_token con los mismos datos del usuario
     const access_token = jwt.sign(
       { id: payload.id, email: payload.email, rol: payload.rol, nombre: payload.nombre },

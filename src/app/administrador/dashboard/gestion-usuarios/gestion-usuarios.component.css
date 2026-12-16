@@ -174,7 +174,9 @@ th {
 }
 
 .btn-view { background: #dbeafe; color: #1d4ed8; }
-.btn-edit { background: #e2e8f0; color: #334155; }
+.btn-suspend { background: #fef3c7; color: #b45309; }
+.btn-activate { background: #dcfce7; color: #15803d; }
+.btn-action:disabled { opacity: .6; cursor: wait; }
 .btn-delete { background: #fee2e2; color: #b91c1c; }
 
 .modal-backdrop {

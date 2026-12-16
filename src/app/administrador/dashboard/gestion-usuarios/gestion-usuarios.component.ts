@@ -20,19 +20,12 @@ export class GestionUsuariosComponent implements OnInit {
   search = '';
   selectedRole = 'Todos';
   roles = ['Todos', 'Administrador', 'Entrenador', 'Atleta'];
-  editableRoles = [
-    { value: 'administrador', label: 'Administrador' },
-    { value: 'entrenador', label: 'Entrenador' },
-    { value: 'atleta', label: 'Atleta' }
-  ];
   loading = false;
-  saving = false;
+  togglingId: number | null = null;
   deleting = false;
   modalError = '';
   selectedUser: Usuario | null = null;
-  editUser: Usuario | null = null;
   deleteUser: Usuario | null = null;
-  editValues = { rol: 'atleta', activo: true };
 
   constructor(private usuariosService: UsuariosService) {}
 
@@ -115,38 +108,22 @@ export class GestionUsuariosComponent implements OnInit {
     this.selectedUser = null;
   }
 
+  /**
+   * Activa o suspende la cuenta. El rol no se puede modificar una vez
+   * registrado el usuario; solo se cambia el estado de acceso.
+   */
   toggleActivo(usuario: Usuario): void {
+    if (this.togglingId) return;
+    this.togglingId = usuario.id;
+    this.modalError = '';
     this.usuariosService.toggleActivo(usuario.id, !usuario.activo).subscribe({
-      next: () => this.loadUsers(),
-      error: () => this.loadUsers()
-    });
-  }
-
-  abrirEdicion(usuario: Usuario): void {
-    this.editUser = usuario;
-    this.editValues = { rol: usuario.rol.toLowerCase(), activo: usuario.activo };
-    this.modalError = '';
-  }
-
-  cerrarEdicion(): void {
-    if (this.saving) return;
-    this.editUser = null;
-    this.modalError = '';
-  }
-
-  guardarEdicion(): void {
-    if (!this.editUser || this.saving) return;
-    this.saving = true;
-    this.modalError = '';
-    this.usuariosService.updateRoleAndStatus(this.editUser.id, this.editValues).subscribe({
-      next: () => {
-        this.saving = false;
-        this.editUser = null;
-        this.loadUsers();
+      next: (updated) => {
+        this.togglingId = null;
+        usuario.activo = updated?.activo ?? !usuario.activo;
       },
       error: (error) => {
-        this.saving = false;
-        this.modalError = error?.error?.message || 'No se pudo actualizar el usuario.';
+        this.togglingId = null;
+        this.modalError = error?.error?.message || 'No se pudo actualizar el estado de la cuenta.';
       }
     });
   }
