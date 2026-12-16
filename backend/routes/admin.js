@@ -5,6 +5,9 @@ const requireAdmin = require('../middleware/require-admin');
 
 const router = express.Router();
 
+// Fecha corta en español, ej: "26 ago 2026"
+const fechaCorta = (fecha) => new Date(fecha).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '');
+
 router.use(auth);
 router.use(requireAdmin);
 
@@ -33,10 +36,10 @@ router.get('/dashboard', async (_req, res) => {
         titulo,
         descripcion,
         categoria,
-        DATE_FORMAT(creado_en, '%d %b %Y') AS fecha_formateada
+        creado_en
       FROM noticias
       WHERE publicada = TRUE
-        AND creado_en >= NOW() - INTERVAL 7 DAY
+        AND creado_en <= NOW()
       ORDER BY creado_en DESC
       LIMIT 3
     `);
@@ -49,11 +52,10 @@ router.get('/dashboard', async (_req, res) => {
         fecha_hora,
         lugar,
         disciplina,
-        categoria,
-        DATE_FORMAT(fecha_hora, '%d %b %Y %H:%i') AS fecha_formateada
+        categoria
       FROM eventos
       WHERE publicado = TRUE
-        AND creado_en >= NOW() - INTERVAL 7 DAY
+        AND fecha_hora >= NOW()
       ORDER BY fecha_hora ASC
       LIMIT 3
     `);
@@ -129,13 +131,13 @@ router.get('/dashboard', async (_req, res) => {
         titulo: n.titulo,
         descripcion: n.descripcion,
         categoria: n.categoria,
-        fecha: n.fecha_formateada
+        fecha: fechaCorta(n.creado_en)
       })),
       eventos: eventos.map(e => ({
         id: e.id,
         titulo: e.titulo,
         descripcion: e.descripcion,
-        fecha: e.fecha_formateada,
+        fecha: `${fechaCorta(e.fecha_hora)}, ${new Date(e.fecha_hora).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })} hs`,
         fechaHora: e.fecha_hora,
         lugar: e.lugar,
         disciplina: e.disciplina,
