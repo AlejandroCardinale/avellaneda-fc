@@ -336,7 +336,7 @@ router.get('/sesiones', async (req, res) => {
       SELECT s.id, s.titulo, s.descripcion, s.fecha_hora, s.duracion_min, s.estado,
              s.categoria_id, s.instalacion_id, c.nombre AS categoria, i.nombre AS instalacion,
              (SELECT COUNT(*) FROM atletas a JOIN usuarios u ON u.id = a.usuario_id
-              WHERE a.deporte_id = s.deporte_id AND a.estado_medico <> 'no_apto' AND u.activo = TRUE
+              WHERE a.entrenador_id = s.entrenador_id AND a.deporte_id = s.deporte_id AND a.estado_medico <> 'no_apto' AND u.activo = TRUE
               AND (s.categoria_id IS NULL OR a.categoria_id = s.categoria_id)) AS total_atletas,
              (SELECT COUNT(*) FROM asistencias x WHERE x.sesion_id = s.id AND x.presente = TRUE) AS presentes
       FROM sesiones s
@@ -446,10 +446,10 @@ router.get('/sesiones/:id/asistencias', async (req, res) => {
       JOIN usuarios u ON u.id = a.usuario_id
       LEFT JOIN categorias c ON c.id = a.categoria_id
       LEFT JOIN asistencias x ON x.atleta_id = a.id AND x.sesion_id = ?
-      WHERE a.deporte_id = ? AND a.estado_medico <> 'no_apto' AND u.activo = TRUE
+      WHERE a.entrenador_id = ? AND a.deporte_id = ? AND a.estado_medico <> 'no_apto' AND u.activo = TRUE
         AND (? IS NULL OR a.categoria_id = ?)
       ORDER BY u.apellido, u.nombre
-    `, [session.id, session.deporte_id, session.categoria_id, session.categoria_id]);
+    `, [session.id, coach.id, session.deporte_id, session.categoria_id, session.categoria_id]);
     return res.json(rows);
   } catch (error) {
     console.error('[entrenador asistencias GET]', error);
@@ -490,9 +490,9 @@ router.put('/sesiones/:id/asistencias', async (req, res) => {
       const [athletes] = await connection.execute(`
         SELECT a.id FROM atletas a
         JOIN usuarios u ON u.id = a.usuario_id AND u.activo = TRUE
-        WHERE a.id IN (${placeholders}) AND a.deporte_id = ?
+        WHERE a.id IN (${placeholders}) AND a.entrenador_id = ? AND a.deporte_id = ?
           AND a.estado_medico <> 'no_apto' AND (? IS NULL OR a.categoria_id = ?)
-      `, [...uniqueAthleteIds, session.deporte_id, session.categoria_id, session.categoria_id]);
+      `, [...uniqueAthleteIds, coach.id, session.deporte_id, session.categoria_id, session.categoria_id]);
       if (athletes.length !== uniqueAthleteIds.length) {
         return res.status(403).json({ message: 'La asistencia incluye atletas fuera de este plantel.' });
       }
