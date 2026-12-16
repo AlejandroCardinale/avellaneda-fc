@@ -106,7 +106,7 @@
                 [class.fa-spin]="esProcesando(s.id)"></i>
               Aprobar
             </button>
-            <button class="btn-reject" (click)="rechazar(s.id)" [disabled]="esProcesando(s.id)">
+            <button class="btn-reject" (click)="pedirRechazo(s)" [disabled]="esProcesando(s.id)">
               <i class="fa-solid fa-xmark"></i>
               Rechazar
             </button>
@@ -117,5 +117,15 @@
   </div>
 
   <app-pagination *ngIf="!loading" [currentPage]="page" [totalPages]="totalPages" (pageChange)="irAPagina($event)"></app-pagination>
+
+  <app-confirm-dialog
+    *ngIf="aRechazar"
+    titulo="¿Rechazar solicitud?"
+    mensaje="La persona no podrá acceder al sistema:"
+    [detalle]="aRechazar.nombre + ' ' + aRechazar.apellido"
+    textoConfirmar="Rechazar"
+    (confirmar)="confirmarRechazo()"
+    (cancelar)="aRechazar = null">
+  </app-confirm-dialog>
 
 </section>

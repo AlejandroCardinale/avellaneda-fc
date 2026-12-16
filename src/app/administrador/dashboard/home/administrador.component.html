@@ -1,147 +1,150 @@
 <section class="admin-page" *ngIf="!loading; else loadingTpl">
-  <div class="admin-header">
+
+  <!-- Encabezado con saludo y fecha -->
+  <header class="hero">
     <div>
       <p class="eyebrow">Panel de administración</p>
-      <h1>Dashboard</h1>
+      <h1>{{ saludo }}, {{ nombreAdmin }}</h1>
+      <p class="hero-sub">{{ fechaHoy }} · Resumen general del club</p>
     </div>
-  </div>
+    <a class="hero-cta" routerLink="/administrador/reportes">
+      <i class="fa-solid fa-chart-column" aria-hidden="true"></i> Ver reportes
+    </a>
+  </header>
 
-  <div class="admin-error" *ngIf="error">
-    {{ error }}
-  </div>
+  <div class="admin-error" *ngIf="error" role="alert">{{ error }}</div>
 
+  <!-- Aviso destacado de solicitudes pendientes -->
+  <a class="pending-alert" *ngIf="dashboard?.summary?.ingresosPendientes" routerLink="/administrador/solicitudes">
+    <span class="pending-dot" aria-hidden="true"></span>
+    <span>
+      <strong>{{ (dashboard.summary.ingresosPendientes || 0) }}
+        {{ (dashboard.summary.ingresosPendientes || 0) === 1 ? 'solicitud de ingreso espera' : 'solicitudes de ingreso esperan' }}</strong>
+      tu revisión.
+    </span>
+    <span class="pending-link">Revisar <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+  </a>
+
+  <!-- Indicadores principales (clic para ir a la sección) -->
   <div class="stats-grid" *ngIf="dashboard">
-    <article class="stat-card">
-      <div class="stat-icon athletes" aria-hidden="true">♟</div>
+    <a class="stat-card" routerLink="/administrador/usuarios">
+      <div class="stat-icon athletes" aria-hidden="true"><i class="fa-solid fa-person-running"></i></div>
       <div class="stat-body">
-        <span class="stat-tag"
-          >+{{ dashboard.summary.totalAtletas }} este mes</span
-        >
-        <h2>{{ dashboard.summary.totalAtletas }}</h2>
-        <p>Total Atletas</p>
+        <p>Atletas</p>
+        <h2>{{ dashboard.summary.totalAtletas | number }}</h2>
+        <span class="stat-hint">Registrados en el club</span>
       </div>
-    </article>
+    </a>
 
-    <article class="stat-card">
-      <div class="stat-icon coaches" aria-hidden="true">⚑</div>
+    <a class="stat-card" routerLink="/administrador/entrenadores">
+      <div class="stat-icon coaches" aria-hidden="true"><i class="fa-solid fa-clipboard-user"></i></div>
       <div class="stat-body">
-        <span class="stat-tag warning"
-          >+{{ dashboard.summary.totalEntrenadores }} este mes</span
-        >
-        <h2>{{ dashboard.summary.totalEntrenadores }}</h2>
-        <p>Total Entrenadores</p>
+        <p>Entrenadores</p>
+        <h2>{{ dashboard.summary.totalEntrenadores | number }}</h2>
+        <span class="stat-hint">Cuerpo técnico activo</span>
       </div>
-    </article>
+    </a>
 
-    <article class="stat-card">
-      <div class="stat-icon pending" aria-hidden="true">▤</div>
+    <a class="stat-card" routerLink="/administrador/solicitudes" [class.attention]="(dashboard.summary.ingresosPendientes || 0) > 0">
+      <div class="stat-icon pending" aria-hidden="true"><i class="fa-solid fa-user-clock"></i></div>
       <div class="stat-body">
-        <span class="stat-tag danger"
-          >{{ dashboard.summary.solicitudesPendientes }} pendientes</span
-        >
-        <h2>{{ dashboard.summary.solicitudesPendientes }}</h2>
-        <p>Solicitudes Pendientes</p>
+        <p>Solicitudes de ingreso</p>
+        <h2>{{ (dashboard.summary.ingresosPendientes || 0) | number }}</h2>
+        <span class="stat-hint">{{ (dashboard.summary.ingresosPendientes || 0) ? 'Pendientes de aprobación' : 'Todo al día' }}</span>
       </div>
-    </article>
+    </a>
 
-    <article class="stat-card">
-      <div class="stat-icon resources" aria-hidden="true">⚒</div>
+    <a class="stat-card" routerLink="/administrador/recursos">
+      <div class="stat-icon resources" aria-hidden="true"><i class="fa-solid fa-dumbbell"></i></div>
       <div class="stat-body">
-        <span class="stat-tag success"
-          >{{ dashboard.summary.recursosDisponibles }} disponibles</span
-        >
-        <h2>{{ dashboard.summary.recursosDisponibles }}</h2>
-        <p>Recursos Disponibles</p>
+        <p>Recursos disponibles</p>
+        <h2>{{ dashboard.summary.recursosDisponibles | number }}</h2>
+        <span class="stat-hint">{{ dashboard.summary.solicitudesPendientes ? dashboard.summary.solicitudesPendientes + ' pedidos pendientes' : 'Sin pedidos pendientes' }}</span>
       </div>
-    </article>
+    </a>
   </div>
 
-  <div class="content-grid">
+  <!-- Accesos rápidos -->
+  <nav class="quick-actions" aria-label="Accesos rápidos">
+    <a *ngFor="let a of accesos" class="quick-btn" [routerLink]="a.link">
+      <i class="fa-solid" [ngClass]="a.icon" aria-hidden="true"></i>
+      <span>{{ a.label }}</span>
+    </a>
+  </nav>
+
+  <div class="content-grid" *ngIf="dashboard">
     <section class="panel">
       <div class="panel-header">
         <div>
-          <h3>Noticias recientes</h3>
+          <h3><i class="fa-regular fa-newspaper" aria-hidden="true"></i> Noticias recientes</h3>
           <small>Últimas publicaciones del club</small>
         </div>
-        <a routerLink="/noticias" class="link-btn">Ver todas →</a>
+        <a routerLink="/administrador/noticias" class="link-btn">Gestionar →</a>
       </div>
 
       <div class="list-items" *ngIf="dashboard.noticias.length; else noNews">
         <article class="list-item" *ngFor="let noticia of dashboard.noticias">
-          <div class="list-bullet info" aria-hidden="true">▤</div>
+          <div class="list-bullet info" aria-hidden="true"><i class="fa-regular fa-file-lines"></i></div>
           <div class="list-copy">
             <h4>{{ noticia.titulo }}</h4>
             <div class="meta-row">
               <span>{{ noticia.fecha }}</span>
-              <span class="badge badge-soft">{{ noticia.categoria }}</span>
+              <span class="badge-soft">{{ noticia.categoria }}</span>
             </div>
           </div>
         </article>
       </div>
       <ng-template #noNews>
-        <p class="empty-message">
-          No hay noticias pendientes en la última semana
-        </p>
+        <p class="empty-message">No hay noticias publicadas en la última semana.</p>
       </ng-template>
     </section>
 
     <section class="panel">
       <div class="panel-header">
         <div>
-          <h3>Eventos recientes</h3>
-          <small>Actividades programadas en la última semana</small>
+          <h3><i class="fa-regular fa-calendar" aria-hidden="true"></i> Próximos eventos</h3>
+          <small>Actividades programadas del club</small>
         </div>
+        <a routerLink="/administrador/eventos" class="link-btn">Gestionar →</a>
       </div>
 
       <div class="list-items" *ngIf="dashboard.eventos.length; else noEvents">
         <article class="list-item" *ngFor="let evento of dashboard.eventos">
-          <div class="list-bullet event" aria-hidden="true">◆</div>
+          <div class="list-bullet event" aria-hidden="true"><i class="fa-regular fa-calendar-check"></i></div>
           <div class="list-copy">
             <h4>{{ evento.titulo }}</h4>
             <div class="meta-row">
-              <span
-                >{{ evento.fecha
-                }}{{ evento.lugar ? " · " + evento.lugar : "" }}</span
-              >
-              <span class="badge-soft">{{
-                evento.disciplina || evento.categoria || "Evento"
-              }}</span>
+              <span>{{ evento.fecha }}{{ evento.lugar ? ' · ' + evento.lugar : '' }}</span>
+              <span class="badge-soft">{{ evento.disciplina || evento.categoria || 'Evento' }}</span>
             </div>
           </div>
         </article>
       </div>
       <ng-template #noEvents>
-        <p class="empty-message">
-          No hay eventos recientes en la última semana
-        </p>
+        <p class="empty-message">No hay eventos recientes en la última semana.</p>
       </ng-template>
     </section>
   </div>
 
-  <div class="bottom-grid">
-    <section class="panel chart-panel">
-      <div class="panel-header">
-        <div>
-          <h3>Actividad mensual</h3>
-          <small>Registros recientes por mes</small>
+  <section class="panel chart-panel" *ngIf="dashboard?.chart?.length">
+    <div class="panel-header">
+      <div>
+        <h3><i class="fa-solid fa-chart-simple" aria-hidden="true"></i> Actividad mensual</h3>
+        <small>Nuevos registros por mes</small>
+      </div>
+    </div>
+    <div class="chart">
+      <div class="chart-bars">
+        <div class="bar-group" *ngFor="let point of dashboard.chart">
+          <span class="bar-value">{{ point.total }}</span>
+          <span class="bar" [style.height.%]="(point.total / maxChartValue) * 100 || 4"></span>
+          <small>{{ point.mes.slice(0, 3) }}</small>
         </div>
       </div>
-
-      <div class="chart" *ngIf="dashboard.chart.length">
-        <div class="chart-bars">
-          <div class="bar-group" *ngFor="let point of dashboard.chart">
-            <span
-              class="bar"
-              [style.height.%]="(point.total / maxChartValue) * 100 || 14"
-            ></span>
-            <small>{{ point.mes.slice(0, 3) }}</small>
-          </div>
-        </div>
-      </div>
-    </section>
-  </div>
+    </div>
+  </section>
 </section>
 
 <ng-template #loadingTpl>
-  <div class="loading-box">Cargando panel administrativo...</div>
+  <div class="loading-box"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Cargando panel administrativo...</div>
 </ng-template>

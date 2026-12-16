@@ -53,12 +53,12 @@
         <input type="search" [(ngModel)]="search" (keyup.enter)="onSearch()" placeholder="Buscar evento por título, lugar, disciplina...">
       </label>
 
-      <select [(ngModel)]="selectedCategoria" (change)="load()" aria-label="Filtrar por categoría">
+      <select [(ngModel)]="selectedCategoria" (change)="onSearch()" aria-label="Filtrar por categoría">
         <option value="todas">Todas las categorías</option>
         <option *ngFor="let cat of categoriasDisponibles" [value]="cat">{{ cat }}</option>
       </select>
 
-      <select [(ngModel)]="publicadoFiltro" (change)="load()" aria-label="Filtrar por publicación">
+      <select [(ngModel)]="publicadoFiltro" (change)="onSearch()" aria-label="Filtrar por publicación">
         <option value="todos">Todos los estados</option>
         <option value="1">Solo publicados</option>
         <option value="0">Solo borradores</option>
@@ -83,7 +83,7 @@
 
     <!-- Events Grid View -->
     <div class="events-grid" *ngIf="!listLoading && viewMode === 'grid'">
-      <article class="event-card" *ngFor="let ev of events">
+      <article class="event-card" *ngFor="let ev of pagedEvents">
         <div class="cover">
           <img [src]="ev.image || ev.imagen_url || 'images/football_pitch.png'" [alt]="ev.title || ev.titulo">
           <span class="category-badge">{{ ev.category || ev.categoria || 'Sociales' }}</span>
@@ -143,7 +143,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let ev of events">
+          <tr *ngFor="let ev of pagedEvents">
             <td class="text-muted">#{{ ev.id }}</td>
             <td>
               <img [src]="ev.image || ev.imagen_url || 'images/football_pitch.png'" [alt]="ev.title || ev.titulo" class="table-thumb">
@@ -201,6 +201,13 @@
         </div>
       </ng-template>
     </div>
+
+    <app-pagination
+      *ngIf="!listLoading"
+      [currentPage]="page"
+      [totalPages]="totalPages"
+      (pageChange)="goToPage($event)">
+    </app-pagination>
   </section>
 
   <!-- Modal Form (Crear / Editar) -->

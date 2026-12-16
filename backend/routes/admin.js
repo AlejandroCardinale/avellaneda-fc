@@ -15,6 +15,7 @@ router.get('/dashboard', async (_req, res) => {
         (SELECT COUNT(*) FROM atletas) AS total_atletas,
         (SELECT COUNT(*) FROM entrenadores) AS total_entrenadores,
         (SELECT COUNT(*) FROM solicitudes WHERE estado = 'pendiente') AS solicitudes_pendientes,
+        (SELECT COUNT(*) FROM usuarios WHERE estado_registro = 'pendiente') AS ingresos_pendientes,
         (SELECT COUNT(*) FROM instalaciones WHERE activa = TRUE) AS recursos_disponibles
     `);
 
@@ -22,6 +23,7 @@ router.get('/dashboard', async (_req, res) => {
       total_atletas: 0,
       total_entrenadores: 0,
       solicitudes_pendientes: 0,
+      ingresos_pendientes: 0,
       recursos_disponibles: 0
     };
 
@@ -119,6 +121,7 @@ router.get('/dashboard', async (_req, res) => {
         totalAtletas: Number(summary.total_atletas || 0),
         totalEntrenadores: Number(summary.total_entrenadores || 0),
         solicitudesPendientes: Number(summary.solicitudes_pendientes || 0),
+        ingresosPendientes: Number(summary.ingresos_pendientes || 0),
         recursosDisponibles: Number(summary.recursos_disponibles || 0)
       },
       noticias: noticias.map(n => ({

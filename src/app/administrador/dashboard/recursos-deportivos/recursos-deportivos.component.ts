@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
+import { ConfirmDialogComponent } from '../shared/confirm-dialog.component';
 import {
   RecursoDeportivo,
   RecursoPayload,
@@ -14,7 +15,7 @@ import {
 @Component({
   selector: 'app-recursos-deportivos',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, ConfirmDialogComponent],
   templateUrl: './recursos-deportivos.component.html',
   styleUrl: './recursos-deportivos.component.css'
 })
@@ -251,11 +252,34 @@ export class RecursosDeportivosComponent implements OnInit {
     };
   }
 
+  // Recurso pendiente de confirmación de borrado (abre el modal)
+  recursoAEliminar: RecursoDeportivo | null = null;
+  eliminando = false;
+  errorEliminar = '';
+
   remove(resource: RecursoDeportivo): void {
-    if (!confirm(`¿Eliminar “${resource.nombre}” del inventario?`)) return;
-    this.service.eliminar(resource.id).subscribe({
-      next: (response) => { this.successMessage = response.message; this.loadResources(); },
-      error: (error) => { this.errorMessage = error?.error?.message || 'No se pudo eliminar el recurso.'; }
+    this.recursoAEliminar = resource;
+    this.errorEliminar = '';
+  }
+
+  cancelarEliminacion(): void {
+    this.recursoAEliminar = null;
+  }
+
+  confirmarEliminacion(): void {
+    if (!this.recursoAEliminar || this.eliminando) return;
+    this.eliminando = true;
+    this.service.eliminar(this.recursoAEliminar.id).subscribe({
+      next: (response) => {
+        this.eliminando = false;
+        this.recursoAEliminar = null;
+        this.successMessage = response.message;
+        this.loadResources();
+      },
+      error: (error) => {
+        this.eliminando = false;
+        this.errorEliminar = error?.error?.message || 'No se pudo eliminar el recurso.';
+      }
     });
   }
 

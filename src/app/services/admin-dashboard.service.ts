@@ -7,6 +7,7 @@ export interface DashboardSummary {
   totalAtletas: number;
   totalEntrenadores: number;
   solicitudesPendientes: number;
+  ingresosPendientes?: number;
   recursosDisponibles: number;
 }
 

@@ -130,3 +130,15 @@
     </div>
   </div>
 </section>
+
+<app-confirm-dialog
+  *ngIf="noticiaAEliminar"
+  titulo="¿Eliminar noticia?"
+  mensaje="Se eliminará definitivamente la noticia:"
+  [detalle]="noticiaAEliminar.titulo"
+  textoConfirmar="Eliminar noticia"
+  [procesando]="eliminando"
+  [error]="errorEliminar"
+  (confirmar)="confirmarEliminacion()"
+  (cancelar)="cancelarEliminacion()">
+</app-confirm-dialog>

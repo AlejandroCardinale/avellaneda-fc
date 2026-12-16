@@ -199,3 +199,15 @@
     </form>
   </div>
 </section>
+
+<app-confirm-dialog
+  *ngIf="recursoAEliminar"
+  titulo="¿Eliminar recurso deportivo?"
+  mensaje="Se quitará definitivamente del inventario:"
+  [detalle]="recursoAEliminar.nombre"
+  textoConfirmar="Eliminar recurso"
+  [procesando]="eliminando"
+  [error]="errorEliminar"
+  (confirmar)="confirmarEliminacion()"
+  (cancelar)="cancelarEliminacion()">
+</app-confirm-dialog>

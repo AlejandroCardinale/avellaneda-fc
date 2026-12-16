@@ -4,6 +4,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime } from 'rxjs';
 import { PaginationComponent } from '../shared/pagination.component';
+import { ConfirmDialogComponent } from '../shared/confirm-dialog.component';
 import { environment } from '../../../../environments/environment';
 
 interface SolicitudAcceso {
@@ -27,7 +28,7 @@ interface SolicitudAcceso {
 @Component({
   selector: 'app-solicitudes-acceso',
   standalone: true,
-  imports: [CommonModule, FormsModule, PaginationComponent],
+  imports: [CommonModule, FormsModule, PaginationComponent, ConfirmDialogComponent],
   templateUrl: './solicitudes-acceso.component.html',
   styleUrl: './solicitudes-acceso.component.css'
 })
@@ -106,8 +107,19 @@ export class SolicitudesAccesoComponent implements OnInit {
     });
   }
 
+  // Solicitud pendiente de confirmación de rechazo (abre el modal)
+  aRechazar: SolicitudAcceso | null = null;
+
+  pedirRechazo(s: SolicitudAcceso): void { this.aRechazar = s; }
+
+  confirmarRechazo(): void {
+    if (!this.aRechazar) return;
+    const id = this.aRechazar.id;
+    this.aRechazar = null;
+    this.rechazar(id);
+  }
+
   rechazar(id: number): void {
-    if (!confirm('¿Rechazar esta solicitud? El usuario no podrá acceder.')) return;
     this.procesando.add(id);
     this.http.patch(`${this.API}/${id}/rechazar`, {}).subscribe({
       next: () => { this.procesando.delete(id); this.mostrarExito('Solicitud rechazada'); this.cargar(); },

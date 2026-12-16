@@ -2,12 +2,13 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
+import { ConfirmDialogComponent } from '../shared/confirm-dialog.component';
 import { GestionNoticiasService, Noticia, NoticiaEstado } from './gestion-noticias.service';
 
 @Component({
   selector: 'app-gestion-noticias',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, ConfirmDialogComponent],
   templateUrl: './gestion-noticias.component.html',
   styleUrl: './gestion-noticias.component.css'
 })
@@ -155,11 +156,34 @@ export class GestionNoticiasComponent implements OnInit {
     this.errorMessage = '';
   }
 
+  // Noticia pendiente de confirmación de borrado (abre el modal)
+  noticiaAEliminar: Noticia | null = null;
+  eliminando = false;
+  errorEliminar = '';
+
   eliminar(noticia: Noticia): void {
-    if (!confirm(`¿Eliminar “${noticia.titulo}”?`)) return;
-    this.service.eliminar(noticia.id).subscribe({
-      next: (response) => { this.successMessage = response.message; this.loadNews(); },
-      error: (error) => { this.errorMessage = error?.error?.message || 'No se pudo eliminar la noticia.'; }
+    this.noticiaAEliminar = noticia;
+    this.errorEliminar = '';
+  }
+
+  cancelarEliminacion(): void {
+    this.noticiaAEliminar = null;
+  }
+
+  confirmarEliminacion(): void {
+    if (!this.noticiaAEliminar || this.eliminando) return;
+    this.eliminando = true;
+    this.service.eliminar(this.noticiaAEliminar.id).subscribe({
+      next: (response) => {
+        this.eliminando = false;
+        this.noticiaAEliminar = null;
+        this.successMessage = response.message;
+        this.loadNews();
+      },
+      error: (error) => {
+        this.eliminando = false;
+        this.errorEliminar = error?.error?.message || 'No se pudo eliminar la noticia.';
+      }
     });
   }
 

@@ -46,6 +46,31 @@ export class AdministradorComponent implements OnInit {
     });
   }
 
+  readonly accesos = [
+    { label: 'Usuarios', icon: 'fa-users', link: '/administrador/usuarios' },
+    { label: 'Solicitudes', icon: 'fa-user-check', link: '/administrador/solicitudes' },
+    { label: 'Noticias', icon: 'fa-newspaper', link: '/administrador/noticias' },
+    { label: 'Eventos', icon: 'fa-calendar-days', link: '/administrador/eventos' },
+    { label: 'Recursos', icon: 'fa-dumbbell', link: '/administrador/recursos' },
+    { label: 'Reportes', icon: 'fa-chart-pie', link: '/administrador/reportes' }
+  ];
+
+  get nombreAdmin(): string {
+    return this.authService.getUsuario()?.nombre || 'Administrador';
+  }
+
+  get saludo(): string {
+    const hora = new Date().getHours();
+    if (hora < 12) return 'Buenos días';
+    if (hora < 20) return 'Buenas tardes';
+    return 'Buenas noches';
+  }
+
+  get fechaHoy(): string {
+    const f = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return f.charAt(0).toUpperCase() + f.slice(1);
+  }
+
   get maxChartValue(): number {
     if (!this.dashboard?.chart?.length) return 1;
     return Math.max(...this.dashboard.chart.map(item => item.total), 1);

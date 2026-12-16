@@ -2,11 +2,12 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { EventsService, Event } from '../../../services/events.service';
+import { PaginationComponent } from '../shared/pagination.component';
 
 @Component({
   selector: 'app-gestion-eventos',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, PaginationComponent],
   templateUrl: './eventos.component.html',
   styleUrl: './eventos.component.css'
 })
@@ -27,6 +28,10 @@ export class GestionEventosComponent implements OnInit {
   selectedCategoria = 'todas';
   publicadoFiltro = 'todos';
   viewMode: 'grid' | 'table' = 'grid';
+
+  // Paginación del listado de eventos
+  page = 1;
+  readonly pageSize = 6;
 
   errorMessage = '';
   successMessage = '';
@@ -72,6 +77,21 @@ export class GestionEventosComponent implements OnInit {
     return this.form.controls;
   }
 
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.events.length / this.pageSize));
+  }
+
+  /** Eventos de la página actual (lo que se muestra en grilla o tabla) */
+  get pagedEvents(): Event[] {
+    const start = (this.page - 1) * this.pageSize;
+    return this.events.slice(start, start + this.pageSize);
+  }
+
+  goToPage(target: number): void {
+    this.page = Math.min(Math.max(1, target), this.totalPages);
+    document.querySelector('.listing-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   get totalEvents(): number {
     return this.events.length;
   }
@@ -98,6 +118,7 @@ export class GestionEventosComponent implements OnInit {
     }).subscribe({
       next: (data) => {
         this.events = data.sort((a, b) => new Date(a.isoDate).getTime() - new Date(b.isoDate).getTime());
+        if (this.page > this.totalPages) this.page = this.totalPages;
         this.listLoading = false;
       },
       error: (err) => {
@@ -109,6 +130,7 @@ export class GestionEventosComponent implements OnInit {
   }
 
   onSearch(): void {
+    this.page = 1;
     this.load();
   }
 
