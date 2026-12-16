@@ -20,8 +20,43 @@ router.use(authMw, adminMw);
 // ─── GET /api/solicitudes-acceso ────────────────────────────────────────────
 // Query param: ?estado=pendiente | aprobado | rechazado (default: pendiente)
 router.get('/', async (req, res) => {
-  const estado = req.query.estado || 'pendiente';
+  const estados = ['pendiente', 'aprobado', 'rechazado'];
+  const estado = estados.includes(req.query.estado) ? req.query.estado : 'pendiente';
+  const search = String(req.query.search || '').trim();
+  const ordenes = {
+    reciente:    'u.creado_en DESC',
+    antiguo:     'u.creado_en ASC',
+    nombre_asc:  'u.apellido ASC, u.nombre ASC',
+    nombre_desc: 'u.apellido DESC, u.nombre DESC'
+  };
+  const orderBy = ordenes[req.query.orden] || ordenes.reciente;
+  const paginado = req.query.page !== undefined;
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const pageSize = Math.min(50, Math.max(1, parseInt(req.query.pageSize, 10) || 10));
+
+  let where = 'WHERE u.estado_registro = ?';
+  const params = [estado];
+  if (search) {
+    const q = `%${search}%`;
+    where += ` AND (u.nombre LIKE ? OR u.apellido LIKE ? OR CONCAT(u.nombre, ' ', u.apellido) LIKE ?
+                OR u.email LIKE ? OR u.dni LIKE ? OR a.dni LIKE ?)`;
+    params.push(q, q, q, q, q, q);
+  }
+
+  const baseFrom = `
+       FROM usuarios u
+       JOIN roles r ON r.id = u.rol_id
+       LEFT JOIN atletas a ON a.usuario_id = u.id
+       LEFT JOIN deportes d_a ON d_a.id = a.deporte_id
+       LEFT JOIN categorias c ON c.id = a.categoria_id
+       LEFT JOIN entrenadores e ON e.usuario_id = u.id
+       LEFT JOIN deportes d_e ON d_e.id = e.deporte_id
+       ${where}`;
+
   try {
+    const [countRows] = await pool.execute(`SELECT COUNT(*) AS total ${baseFrom}`, params);
+    const total = Number(countRows[0]?.total || 0);
+    const limit = paginado ? ` LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}` : '';
     const [rows] = await pool.execute(
       `SELECT
          u.id,
@@ -33,25 +68,19 @@ router.get('/', async (req, res) => {
          u.estado_registro,
          u.creado_en,
          r.nombre AS rol,
-         a.dni,
+         COALESCE(a.dni, u.dni) AS dni,
          a.numero_socio,
          a.posicion,
          c.nombre AS categoria,
          e.especialidad,
          e.licencia,
          COALESCE(d_a.nombre, d_e.nombre) AS deporte
-       FROM usuarios u
-       JOIN roles r ON r.id = u.rol_id
-       LEFT JOIN atletas a ON a.usuario_id = u.id
-       LEFT JOIN deportes d_a ON d_a.id = a.deporte_id
-       LEFT JOIN categorias c ON c.id = a.categoria_id
-       LEFT JOIN entrenadores e ON e.usuario_id = u.id
-       LEFT JOIN deportes d_e ON d_e.id = e.deporte_id
-       WHERE u.estado_registro = ?
-       ORDER BY u.creado_en DESC`,
-      [estado]
+       ${baseFrom}
+       ORDER BY ${orderBy}${limit}`,
+      params
     );
-    return res.json(rows);
+    if (!paginado) return res.json(rows);
+    return res.json({ data: rows, total, page, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) });
   } catch (err) {
     console.error('[solicitudes-acceso GET]', err);
     return res.status(500).json({ message: 'Error interno del servidor.' });
@@ -82,7 +111,7 @@ const aprobarHandler = async (req, res) => {
 
     // 1. Obtener usuario y su rol
     const [userRows] = await connection.execute(
-      `SELECT u.id, u.nombre, u.apellido, u.email, r.nombre AS rol
+      `SELECT u.id, u.nombre, u.apellido, u.email, u.dni, r.nombre AS rol
        FROM usuarios u
        JOIN roles r ON r.id = u.rol_id
        WHERE u.id = ?`,
@@ -106,7 +135,7 @@ const aprobarHandler = async (req, res) => {
       if (atletaRows.length === 0) {
         const deporteId = Number(req.body.deporte_id) > 0 ? Number(req.body.deporte_id) : 1;
         const categoriaId = Number(req.body.categoria_id) > 0 ? Number(req.body.categoria_id) : 1;
-        const dni = req.body.dni && String(req.body.dni).trim() !== '' ? String(req.body.dni).trim() : null;
+        const dni = req.body.dni && String(req.body.dni).trim() !== '' ? String(req.body.dni).trim() : (usuario.dni || null);
         const numeroSocio = req.body.numero_socio && String(req.body.numero_socio).trim() !== '' ? String(req.body.numero_socio).trim() : null;
         const posicion = req.body.posicion && String(req.body.posicion).trim() !== '' ? String(req.body.posicion).trim() : null;
 
@@ -138,9 +167,9 @@ const aprobarHandler = async (req, res) => {
 
         await connection.execute(
           `INSERT INTO entrenadores (
-            usuario_id, deporte_id, especialidad, licencia
-          ) VALUES (?, ?, ?, ?)`,
-          [usuario.id, deporteId, especialidad, licencia]
+            usuario_id, deporte_id, especialidad, licencia, dni
+          ) VALUES (?, ?, ?, ?, ?)`,
+          [usuario.id, deporteId, especialidad, licencia, usuario.dni || null]
         );
       }
     }

@@ -20,13 +20,32 @@
     </button>
   </div>
 
+  <!-- Búsqueda y orden -->
+  <div class="toolbar-row">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="search" [(ngModel)]="search" (ngModelChange)="onSearchChange()"
+        placeholder="Buscar por nombre, email o DNI..." aria-label="Buscar solicitudes">
+    </div>
+    <label class="orden-select">
+      Ordenar por
+      <select [(ngModel)]="orden" (ngModelChange)="onOrdenChange()">
+        <option *ngFor="let o of ordenes" [value]="o.value">{{ o.label }}</option>
+      </select>
+    </label>
+    <span class="results-count">{{ total }} {{ total === 1 ? 'solicitud' : 'solicitudes' }}</span>
+  </div>
+
+  <div class="toast-error" *ngIf="errorMsg" role="alert">{{ errorMsg }}</div>
+
   <!-- Loading -->
   <div class="loading-box" *ngIf="loading">Cargando solicitudes...</div>
 
   <!-- Empty -->
   <div class="empty-state" *ngIf="!loading && solicitudes.length === 0">
     <div class="empty-icon">✅</div>
-    <h3>Sin solicitudes {{ estadoFiltro === 'pendiente' ? 'pendientes' : estadoFiltro === 'aprobado' ? 'aprobadas' :
+    <h3 *ngIf="search">Sin resultados para "{{ search }}"</h3>
+    <h3 *ngIf="!search">Sin solicitudes {{ estadoFiltro === 'pendiente' ? 'pendientes' : estadoFiltro === 'aprobado' ? 'aprobadas' :
       'rechazadas' }}</h3>
     <p *ngIf="estadoFiltro === 'pendiente'">No hay cuentas esperando aprobación.</p>
   </div>
@@ -96,5 +115,7 @@
       </tbody>
     </table>
   </div>
+
+  <app-pagination *ngIf="!loading" [currentPage]="page" [totalPages]="totalPages" (pageChange)="irAPagina($event)"></app-pagination>
 
 </section>

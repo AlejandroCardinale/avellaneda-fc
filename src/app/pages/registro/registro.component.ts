@@ -2,7 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, Router } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 import { AuthService, RegisterRequest } from '../../services/auth.service';
+import { environment } from '../../../environments/environment';
 
 // Validador: confirmar contraseña
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
@@ -66,7 +68,8 @@ export class RegistroComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private http: HttpClient
   ) {
     this.form = this.fb.group({
       nombre:          ['', [Validators.required, Validators.minLength(2)]],
@@ -89,6 +92,7 @@ export class RegistroComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.cargarOpciones();
     this.actualizarValidadoresSegunRol(this.form.get('rol')?.value);
 
     this.form.get('rol')?.valueChanges.subscribe(rol => {
@@ -97,6 +101,27 @@ export class RegistroComponent implements OnInit {
 
     this.form.get('deporte_id')?.valueChanges.subscribe(deporteId => {
       this.onDeporteChange(Number(deporteId));
+    });
+  }
+
+  /**
+   * Carga deportes y categorías reales desde la BD. Si el backend no responde,
+   * se mantienen las listas locales como respaldo.
+   */
+  private cargarOpciones(): void {
+    this.http.get<{ deportes: { id: number; nombre: string }[]; categorias: { id: number; deporte_id: number; nombre: string }[] }>(
+      `${environment.apiUrl}/auth/opciones-registro`
+    ).subscribe({
+      next: ({ deportes, categorias }) => {
+        if (deportes?.length) this.deportes = deportes;
+        if (Array.isArray(categorias)) this.todasLasCategorias = categorias;
+        const actual = Number(this.form.get('deporte_id')?.value);
+        if (!this.deportes.some(d => d.id === actual)) {
+          this.form.patchValue({ deporte_id: this.deportes[0]?.id ?? null });
+        }
+        this.onDeporteChange(Number(this.form.get('deporte_id')?.value));
+      },
+      error: () => { /* se usan las listas locales */ }
     });
   }
 
@@ -109,7 +134,7 @@ export class RegistroComponent implements OnInit {
   get categoriasFiltradas() {
     const depId = Number(this.form.get('deporte_id')?.value || 1);
     const filtradas = this.todasLasCategorias.filter(c => c.deporte_id === depId);
-    return filtradas.length ? filtradas : [{ id: 0, deporte_id: depId, nombre: 'General' }];
+    return filtradas.length ? filtradas : [{ id: null as unknown as number, deporte_id: depId, nombre: 'General' }];
   }
 
   onDeporteChange(deporteId: number): void {
@@ -145,11 +170,6 @@ export class RegistroComponent implements OnInit {
       deporteCtrl?.setValidators([Validators.required]);
       especialidadCtrl?.setValidators([Validators.required, Validators.minLength(3)]);
       categoriaCtrl?.clearValidators();
-    } else {
-      // Administrador: no requiere campos deportivos
-      deporteCtrl?.clearValidators();
-      categoriaCtrl?.clearValidators();
-      especialidadCtrl?.clearValidators();
     }
 
     deporteCtrl?.updateValueAndValidity();
@@ -164,6 +184,11 @@ export class RegistroComponent implements OnInit {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      // Llevar al usuario al primer campo con error para que sepa qué corregir
+      setTimeout(() => {
+        const primero = document.querySelector('.registro-form .is-invalid, .registro-form .form-error') as HTMLElement | null;
+        primero?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
       return;
     }
 

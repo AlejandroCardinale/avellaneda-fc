@@ -1,6 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
+import { Subject, debounceTime } from 'rxjs';
+import { PaginationComponent } from '../shared/pagination.component';
 import { environment } from '../../../../environments/environment';
 
 interface SolicitudAcceso {
@@ -24,7 +27,7 @@ interface SolicitudAcceso {
 @Component({
   selector: 'app-solicitudes-acceso',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule, PaginationComponent],
   templateUrl: './solicitudes-acceso.component.html',
   styleUrl: './solicitudes-acceso.component.css'
 })
@@ -35,31 +38,71 @@ export class SolicitudesAccesoComponent implements OnInit {
   estadoFiltro = 'pendiente';
   filtros = ['pendiente', 'aprobado', 'rechazado'];
   successMsg = '';
+  errorMsg = '';
+
+  // Paginación, búsqueda y orden (en lugar del scroll continuo)
+  page = 1;
+  pageSize = 10;
+  total = 0;
+  totalPages = 1;
+  search = '';
+  orden = 'reciente';
+  ordenes = [
+    { value: 'reciente', label: 'Más recientes' },
+    { value: 'antiguo', label: 'Más antiguas' },
+    { value: 'nombre_asc', label: 'Apellido A-Z' },
+    { value: 'nombre_desc', label: 'Apellido Z-A' }
+  ];
+  private search$ = new Subject<void>();
 
   private readonly API = `${environment.apiUrl}/solicitudes-acceso`;
 
   constructor(private http: HttpClient) { }
 
-  ngOnInit(): void { this.cargar(); }
+  ngOnInit(): void {
+    this.search$.pipe(debounceTime(300)).subscribe(() => { this.page = 1; this.cargar(); });
+    this.cargar();
+  }
 
   cargar(): void {
     this.loading = true;
-    this.http.get<SolicitudAcceso[]>(`${this.API}?estado=${this.estadoFiltro}`).subscribe({
-      next: data => { this.solicitudes = data; this.loading = false; },
-      error: () => { this.loading = false; }
+    this.errorMsg = '';
+    const params = new HttpParams()
+      .set('estado', this.estadoFiltro)
+      .set('search', this.search.trim())
+      .set('orden', this.orden)
+      .set('page', String(this.page))
+      .set('pageSize', String(this.pageSize));
+    this.http.get<{ data: SolicitudAcceso[]; total: number; page: number; totalPages: number }>(this.API, { params }).subscribe({
+      next: res => {
+        this.solicitudes = res.data;
+        this.total = res.total;
+        this.totalPages = res.totalPages;
+        // Si al aprobar/rechazar se vació la última página, volver a la anterior
+        if (this.page > res.totalPages) { this.page = res.totalPages; this.cargar(); return; }
+        this.loading = false;
+      },
+      error: () => { this.loading = false; this.errorMsg = 'No se pudieron cargar las solicitudes.'; }
     });
   }
 
   cambiarFiltro(estado: string): void {
     this.estadoFiltro = estado;
+    this.page = 1;
     this.cargar();
   }
+
+  onSearchChange(): void { this.search$.next(); }
+
+  onOrdenChange(): void { this.page = 1; this.cargar(); }
+
+  irAPagina(page: number): void { this.page = page; this.cargar(); }
 
   aprobar(id: number): void {
     this.procesando.add(id);
     this.http.patch(`${this.API}/${id}/aprobar`, {}).subscribe({
       next: () => { this.procesando.delete(id); this.mostrarExito('Cuenta aprobada ✅'); this.cargar(); },
-      error: () => { this.procesando.delete(id); }
+      error: (err) => { this.procesando.delete(id); this.errorMsg = err?.error?.message || 'No se pudo aprobar la solicitud.'; }
     });
   }
 

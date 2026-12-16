@@ -77,3 +77,14 @@
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+
+/* Búsqueda, orden y paginación */
+.toolbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+.search-box { flex: 1 1 280px; display: flex; align-items: center; gap: 8px; background: white; border: 1px solid #e2e8f0; border-radius: 10px; padding: 0 12px; }
+.search-box i { color: #94a3b8; }
+.search-box input { flex: 1; border: 0; outline: 0; padding: 10px 0; font-size: 14px; background: transparent; }
+.orden-select { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+.orden-select select { border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 10px; font-size: 14px; background: white; }
+.results-count { font-size: 13px; color: #64748b; margin-left: auto; }
+.toast-error { background: #fee2e2; color: #b91c1c; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; }
+app-pagination { display: block; margin-top: 18px; }

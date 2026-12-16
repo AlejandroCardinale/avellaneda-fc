@@ -89,6 +89,19 @@ const transporter = nodemailer.createTransport({
  * HTTP 409: El email ya existe (Conflict)
  * HTTP 500: Error de base de datos
  */
+// ─── GET /api/auth/opciones-registro ────────────────────────────────────────
+// Deportes y categorías vigentes para el formulario público de ingreso.
+router.get('/opciones-registro', async (_req, res) => {
+  try {
+    const [deportes] = await pool.execute('SELECT id, nombre FROM deportes ORDER BY id');
+    const [categorias] = await pool.execute('SELECT id, deporte_id, nombre FROM categorias ORDER BY deporte_id, id');
+    return res.json({ deportes, categorias });
+  } catch (err) {
+    console.error('[opciones-registro]', err);
+    return res.status(500).json({ message: 'No se pudieron cargar las opciones de registro.' });
+  }
+});
+
 router.post('/register', async (req, res) => {
   const {
     nombre,
@@ -123,14 +136,44 @@ router.post('/register', async (req, res) => {
     return res.status(400).json({ message: 'El DNI es obligatorio y debe tener al menos 6 caracteres.' });
   }
 
-  // Validar que el rol sea válido
-  const rolesPermitidos = ['atleta', 'entrenador', 'administrador'];
-  const rolElegido = rolesPermitidos.includes(rol) ? rol : 'atleta';
+  // Validar que el rol sea válido. Desde el formulario público solo se puede
+  // solicitar ingreso como Atleta o Entrenador: las cuentas administrativas
+  // las crea el club internamente (no existe un rol que las audite).
+  const rolesPermitidos = ['atleta', 'entrenador'];
+  if (rol && !rolesPermitidos.includes(rol)) {
+    return res.status(400).json({ message: 'Solo se puede solicitar el ingreso como Atleta o Entrenador.' });
+  }
+  const rolElegido = rol || 'atleta';
 
   const connection = await pool.getConnection();
 
   try {
     await connection.beginTransaction();
+
+    // Validar que el deporte exista y que la categoría pertenezca a ese deporte
+    const parsedDeporte = Number(deporte_id) > 0 ? Number(deporte_id) : 1;
+    const [deporteRows] = await connection.execute('SELECT id FROM deportes WHERE id = ? LIMIT 1', [parsedDeporte]);
+    if (!deporteRows.length) {
+      await connection.rollback();
+      return res.status(400).json({ message: 'El deporte seleccionado no existe. Recargá la página e intentá nuevamente.' });
+    }
+    let categoriaValida = null;
+    if (Number(categoria_id) > 0) {
+      const [catRows] = await connection.execute(
+        'SELECT id FROM categorias WHERE id = ? AND deporte_id = ? LIMIT 1', [Number(categoria_id), parsedDeporte]
+      );
+      categoriaValida = catRows.length ? catRows[0].id : null;
+    }
+
+    // DNI ya usado por un atleta o entrenador cargado previamente
+    const [dniPerfil] = await connection.execute(
+      'SELECT id FROM atletas WHERE dni = ? UNION SELECT id FROM entrenadores WHERE dni = ? LIMIT 1',
+      [parsedDni, parsedDni]
+    );
+    if (dniPerfil.length > 0) {
+      await connection.rollback();
+      return res.status(409).json({ message: 'Ya existe una cuenta registrada con ese DNI.' });
+    }
 
     // Verificar si el email ya existe en la BD
     const [existe] = await connection.execute(
@@ -174,8 +217,8 @@ router.post('/register', async (req, res) => {
 
     // Si es Atleta: insertar en tabla atletas
     if (rolElegido === 'atleta') {
-      const parsedDeporteId = Number(deporte_id) > 0 ? Number(deporte_id) : 1;
-      const parsedCategoriaId = Number(categoria_id) > 0 ? Number(categoria_id) : null;
+      const parsedDeporteId = parsedDeporte;
+      const parsedCategoriaId = categoriaValida;
       const parsedNumeroSocio = numero_socio && String(numero_socio).trim() !== '' ? String(numero_socio).trim() : null;
       const parsedPosicion = posicion && String(posicion).trim() !== '' ? String(posicion).trim() : null;
 
@@ -189,27 +232,15 @@ router.post('/register', async (req, res) => {
 
     // Si es Entrenador: insertar en tabla entrenadores (con DNI)
     if (rolElegido === 'entrenador') {
-      const parsedDeporteId = Number(deporte_id) > 0 ? Number(deporte_id) : 1;
+      const parsedDeporteId = parsedDeporte;
       const parsedEspecialidad = especialidad && String(especialidad).trim() !== '' ? String(especialidad).trim() : 'General';
       const parsedLicencia = licencia && String(licencia).trim() !== '' ? String(licencia).trim() : null;
 
       await connection.execute(
         `INSERT INTO entrenadores (
-          usuario_id, deporte_id, especialidad, licencia
-        ) VALUES (?, ?, ?, ?)`,
-        [usuarioId, parsedDeporteId, parsedEspecialidad, parsedLicencia]
-      );
-    }
-
-    // Si es Administrador: insertar en tabla administradores
-    if (rolElegido === 'administrador') {
-      const parsedCargo = req.body.cargo && String(req.body.cargo).trim() !== ''
-        ? String(req.body.cargo).trim()
-        : 'Administrador General';
-
-      await connection.execute(
-        `INSERT INTO administradores (usuario_id, dni, cargo) VALUES (?, ?, ?)`,
-        [usuarioId, parsedDni, parsedCargo]
+          usuario_id, deporte_id, especialidad, licencia, dni
+        ) VALUES (?, ?, ?, ?, ?)`,
+        [usuarioId, parsedDeporteId, parsedEspecialidad, parsedLicencia, parsedDni]
       );
     }
 
