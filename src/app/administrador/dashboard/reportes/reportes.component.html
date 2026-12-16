@@ -24,6 +24,9 @@
     <article class="metric-card metric-attendance"><span class="metric-icon">02</span><div><strong>{{ report.metrics.promedioAsistencia }}%</strong><small>Promedio asistencia</small></div><span class="metric-note">Entrenamientos</span></article>
     <article class="metric-card metric-resources"><span class="metric-icon">03</span><div><strong>{{ report.metrics.recursosEnUso }}</strong><small>Recursos en uso</small></div><span class="metric-note">Aprobados y entregados</span></article>
     <article class="metric-card metric-requests"><span class="metric-icon">04</span><div><strong>{{ report.metrics.solicitudesResueltas }}</strong><small>Solicitudes resueltas</small></div><span class="metric-note">Gestión completada</span></article>
+    <article class="metric-card metric-trainings"><span class="metric-icon">05</span><div><strong>{{ report.metrics.entrenamientosRealizados }}</strong><small>Entrenamientos realizados</small></div><span class="metric-note">Sesiones finalizadas</span></article>
+    <article class="metric-card metric-news"><span class="metric-icon">06</span><div><strong>{{ report.metrics.noticiasPublicadas }}</strong><small>Noticias publicadas</small></div><span class="metric-note">En el periodo</span></article>
+    <article class="metric-card metric-events"><span class="metric-icon">07</span><div><strong>{{ report.metrics.eventosOrganizados }}</strong><small>Eventos organizados</small></div><span class="metric-note">Publicados</span></article>
   </div>
 
   <div class="reports-grid" *ngIf="report && !loading">
@@ -51,23 +54,36 @@
     </section>
   </div>
 
-  <section class="report-card data-card" *ngIf="report && !loading">
-    <div class="card-heading"><div><h2>Asistencia a Entrenamientos</h2><small>Registros recientes de asistencia en el periodo</small></div><span class="table-count">{{ report.asistenciasDetalle.length }} registros</span></div>
-    <div class="table-wrap"><table><thead><tr><th>Atleta</th><th>Entrenamiento</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>
-      <tr *ngFor="let item of report.asistenciasDetalle"><td class="primary-cell">{{ item.atleta }}</td><td>{{ item.entrenamiento }}</td><td>{{ item.fecha | date:'dd/MM/yyyy, HH:mm' }}</td><td><span class="status" [class.status-present]="item.presente" [class.status-absent]="!item.presente">{{ item.presente ? 'Presente' : 'Ausente' }}</span></td></tr>
-    </tbody></table></div>
-    <p class="empty table-empty" *ngIf="!report.asistenciasDetalle.length">No hay asistencias registradas para los filtros seleccionados.</p>
-  </section>
+  <!-- Resúmenes y rankings (reemplazan los listados fila por fila) -->
+  <div class="summary-grid" *ngIf="report && !loading">
+    <section class="report-card attendance-summary">
+      <div class="card-heading"><div><h2>Asistencia general</h2><small>Promedio de asistencia a entrenamientos en el periodo</small></div><span class="heading-icon">%</span></div>
+      <div class="attendance-gauge">
+        <div class="gauge" [style.background]="attendanceGauge()" role="img" [attr.aria-label]="report.metrics.promedioAsistencia + '% de asistencia promedio'">
+          <div><strong>{{ report.metrics.promedioAsistencia | number:'1.0-1' }}%</strong><small>promedio</small></div>
+        </div>
+        <ul class="attendance-facts">
+          <li><span>Entrenamientos realizados</span><strong>{{ report.metrics.entrenamientosRealizados }}</strong></li>
+          <li><span>Mejor semana</span><strong>{{ bestWeek() }}</strong></li>
+          <li><span>Disciplina con mayor asistencia</span><strong>{{ bestDiscipline() }}</strong></li>
+        </ul>
+      </div>
+    </section>
 
-  <section class="report-card data-card resource-card" *ngIf="report && !loading">
-    <div class="card-heading"><div><h2>Actividad de Recursos</h2><small>Solicitudes recientes y recursos más solicitados</small></div><span class="table-count">{{ report.actividadRecursos.length }} registros</span></div>
-    <div class="resource-layout">
-      <div class="table-wrap"><table><thead><tr><th>Recurso solicitado</th><th>Usuario responsable</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>
-        <tr *ngFor="let item of report.actividadRecursos"><td class="primary-cell">{{ item.recurso }}</td><td>{{ item.usuario }}</td><td>{{ item.fecha | date:'dd/MM/yyyy, HH:mm' }}</td><td><span class="status" [class]="'status-' + item.estado">{{ item.estado | titlecase }}</span></td></tr>
-      </tbody></table><p class="empty table-empty" *ngIf="!report.actividadRecursos.length">No hay solicitudes de recursos para los filtros seleccionados.</p></div>
-      <aside class="top-resources"><h3>Más solicitados</h3><div class="top-resource-row" *ngFor="let item of report.recursosMasSolicitados; let index = index"><span class="rank">{{ index + 1 }}</span><span>{{ item.nombre }}</span><strong>{{ item.total }}</strong></div><p class="empty" *ngIf="!report.recursosMasSolicitados.length">Sin solicitudes resueltas.</p></aside>
-    </div>
-  </section>
+    <section class="report-card ranking-card">
+      <div class="card-heading"><div><h2>Ranking de recursos más solicitados</h2><small>Cantidad total de unidades pedidas (solicitudes aprobadas y entregadas)</small></div><span class="heading-icon">#</span></div>
+      <ol class="ranking-list" *ngIf="topResources().length; else noResources">
+        <li *ngFor="let item of topResources(); let index = index">
+          <span class="rank" [class.rank-top]="index < 3">{{ index + 1 }}</span>
+          <div class="ranking-copy">
+            <div><span>{{ item.nombre }}</span><strong>{{ item.total }}</strong></div>
+            <div class="discipline-track"><span [style.width.%]="(item.total / maxResource()) * 100" [style.background]="disciplineColor(index)"></span></div>
+          </div>
+        </li>
+      </ol>
+      <ng-template #noResources><p class="empty">No hay solicitudes de recursos resueltas en el periodo.</p></ng-template>
+    </section>
+  </div>
 
   <div class="loading-state" *ngIf="loading">Generando reporte...</div>
 </section>

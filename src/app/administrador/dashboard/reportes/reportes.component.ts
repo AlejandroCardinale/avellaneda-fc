@@ -30,9 +30,11 @@ export class ReportesAdminComponent implements OnInit {
     { id: '1', nombre: 'Fútbol' },
     { id: '2', nombre: 'Natación' },
     { id: '3', nombre: 'Tenis' },
-    { id: '4', nombre: 'Gimnasia' },
-    { id: '6', nombre: 'Voleibol' },
-    { id: '7', nombre: 'Atletismo' }
+    { id: '4', nombre: 'Gimnasio' },
+    { id: '5', nombre: 'Básquet' },
+    { id: '6', nombre: 'Vóley' },
+    { id: '7', nombre: 'Atletismo' },
+    { id: '8', nombre: 'Artes Marciales' }
   ];
   readonly ranges = [
     { key: '7D', days: 7 }, { key: '1M', days: 30 }, { key: '3M', days: 90 }, { key: '6M', days: 180 }, { key: '1A', days: 365 }
@@ -114,6 +116,28 @@ export class ReportesAdminComponent implements OnInit {
     window.print();
   }
 
+  /** Top 10 de recursos más solicitados (ranking resumido) */
+  topResources(): { nombre: string; total: number }[] {
+    return (this.report?.recursosMasSolicitados || []).filter(item => item.total > 0).slice(0, 10);
+  }
+  maxResource(): number { return Math.max(...this.topResources().map(item => item.total), 1); }
+  attendanceGauge(): string {
+    const pct = Math.min(Math.max(this.report?.metrics.promedioAsistencia || 0, 0), 100);
+    return `conic-gradient(#438758 0deg ${pct * 3.6}deg, #e7edf1 ${pct * 3.6}deg 360deg)`;
+  }
+  bestWeek(): string {
+    const weeks = this.report?.asistenciaSemanal || [];
+    if (!weeks.length) return '—';
+    const best = weeks.reduce((a, b) => (b.porcentaje > a.porcentaje ? b : a));
+    return `${best.periodo} (${best.porcentaje}%)`;
+  }
+  bestDiscipline(): string {
+    const list = (this.report?.atletasPorDisciplina || []).filter(item => item.total > 0);
+    if (!list.length) return '—';
+    const best = list.reduce((a, b) => ((b.pctAsistencia || 0) > (a.pctAsistencia || 0) ? b : a));
+    return `${best.nombre} (${best.pctAsistencia || 0}%)`;
+  }
+
   maxDiscipline(): number { return Math.max(...(this.report?.atletasPorDisciplina || []).map(item => item.total), 1); }
   maxRegistrations(): number { return Math.max(...(this.report?.registrosPorPeriodo || []).map(item => item.total), 1); }
   totalDiscipline(): number { return (this.report?.atletasPorDisciplina || []).reduce((total, item) => total + item.total, 0); }
@@ -133,6 +157,19 @@ export class ReportesAdminComponent implements OnInit {
     return `conic-gradient(${stops.join(', ')})`;
   }
 
+  /** Filas de indicadores generales, compartidas por Excel, CSV y PDF */
+  private metricRows(report: ReportResponse): [string, string | number][] {
+    return [
+      ['Total atletas', report.metrics.totalAtletas],
+      ['Promedio asistencia', `${report.metrics.promedioAsistencia}%`],
+      ['Recursos en uso', report.metrics.recursosEnUso],
+      ['Solicitudes resueltas', report.metrics.solicitudesResueltas],
+      ['Entrenamientos realizados', report.metrics.entrenamientosRealizados],
+      ['Noticias publicadas', report.metrics.noticiasPublicadas],
+      ['Eventos organizados', report.metrics.eventosOrganizados]
+    ];
+  }
+
   private exportExcel(report: ReportResponse): void {
     const sheets = [
       { name: 'Resumen', rows: [
@@ -142,22 +179,12 @@ export class ReportesAdminComponent implements OnInit {
         ['Hasta', report.filters.hasta],
         ['Disciplina', this.disciplineName(report.filters.disciplina)],
         [], ['Indicador', 'Valor'],
-        ['Total atletas', report.metrics.totalAtletas],
-        ['Promedio asistencia', `${report.metrics.promedioAsistencia}%`],
-        ['Recursos en uso', report.metrics.recursosEnUso],
-        ['Solicitudes resueltas', report.metrics.solicitudesResueltas]
+        ...this.metricRows(report)
       ] },
-      { name: 'Disciplinas', rows: [['Disciplina', 'Atletas'], ...report.atletasPorDisciplina.map(item => [item.nombre, item.total])] },
+      { name: 'Disciplinas', rows: [['Disciplina', 'Atletas', '% Asistencia'], ...report.atletasPorDisciplina.map(item => [item.nombre, item.total, `${item.pctAsistencia || 0}%`])] },
       { name: 'Tendencia', rows: [['Semana', 'Atletas registrados'], ...report.registrosPorPeriodo.map(item => [item.periodo, item.total])] },
-      { name: 'Asistencia', rows: [
-        ['Atleta', 'Entrenamiento', 'Fecha', 'Estado'],
-        ...report.asistenciasDetalle.map(item => [item.atleta, item.entrenamiento, this.formatDate(item.fecha), item.presente ? 'Presente' : 'Ausente'])
-      ] },
-      { name: 'Recursos', rows: [
-        ['Recurso solicitado', 'Usuario responsable', 'Fecha', 'Estado'],
-        ...report.actividadRecursos.map(item => [item.recurso, item.usuario, this.formatDate(item.fecha), this.statusName(item.estado)])
-      ] },
-      { name: 'Más solicitados', rows: [['Recurso', 'Cantidad'], ...report.recursosMasSolicitados.map(item => [item.nombre, item.total])] }
+      { name: 'Asistencia semanal', rows: [['Semana', '% Asistencia'], ...report.asistenciaSemanal.map(item => [item.periodo, `${item.porcentaje}%`])] },
+      { name: 'Ranking recursos', rows: [['Puesto', 'Recurso', 'Cantidad'], ...report.recursosMasSolicitados.map((item, i) => [i + 1, item.nombre, item.total])] }
     ];
     this.downloadBlob(this.createXlsx(sheets), this.fileName('xlsx'));
   }
@@ -169,20 +196,13 @@ export class ReportesAdminComponent implements OnInit {
       ['Hasta', report.filters.hasta],
       ['Disciplina', this.disciplineName(report.filters.disciplina)],
       [], ['Indicador', 'Valor'],
-      ['Total atletas', report.metrics.totalAtletas],
-      ['Promedio asistencia', `${report.metrics.promedioAsistencia}%`],
-      ['Recursos en uso', report.metrics.recursosEnUso],
-      ['Solicitudes resueltas', report.metrics.solicitudesResueltas],
-      [], ['Atletas por disciplina', 'Total'],
-      ...report.atletasPorDisciplina.map(item => [item.nombre, item.total]),
-      [], ['Recursos más solicitados', 'Cantidad'],
-      ...report.recursosMasSolicitados.map(item => [item.nombre, item.total]),
+      ...this.metricRows(report),
+      [], ['Atletas por disciplina', 'Total', '% Asistencia'],
+      ...report.atletasPorDisciplina.map(item => [item.nombre, item.total, `${item.pctAsistencia || 0}%`]),
+      [], ['Puesto', 'Recurso más solicitado', 'Cantidad'],
+      ...report.recursosMasSolicitados.map((item, i) => [i + 1, item.nombre, item.total]),
       [], ['Altas por semana', 'Total'],
-      ...report.registrosPorPeriodo.map(item => [item.periodo, item.total]),
-      [], ['Atleta', 'Entrenamiento', 'Fecha', 'Estado de asistencia'],
-      ...report.asistenciasDetalle.map(item => [item.atleta, item.entrenamiento, this.formatDate(item.fecha), item.presente ? 'Presente' : 'Ausente']),
-      [], ['Recurso solicitado', 'Usuario responsable', 'Fecha', 'Estado'],
-      ...report.actividadRecursos.map(item => [item.recurso, item.usuario, this.formatDate(item.fecha), this.statusName(item.estado)])
+      ...report.registrosPorPeriodo.map(item => [item.periodo, item.total])
     ];
     const csv = rows.map(row => row.map(value => this.csvCell(value)).join(',')).join('\r\n');
     this.downloadBlob(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }), this.fileName('csv'));
@@ -193,240 +213,233 @@ export class ReportesAdminComponent implements OnInit {
     this.downloadBlob(new Blob([json], { type: 'application/json;charset=utf-8' }), this.fileName('json'));
   }
 
+  /**
+   * PDF limpio del reporte: encabezado con filtros activos, tarjetas de
+   * indicadores, gráficos (cada uno en su área reservada, sin superponerse)
+   * y rankings resumidos. No incluye listados fila por fila.
+   */
   private exportPdf(report: ReportResponse): void {
-    const pages: string[][] = [[]];
-    const P = pages;
-
-    // ── Helpers de dibujo PDF ─────────────────────────────────────
-    const newPage = () => { P.push([]); };
+    const P: string[][] = [[]];
     const cur = () => P[P.length - 1];
+    const navy: [number, number, number] = [0.09, 0.25, 0.46];
 
     const rect = (x: number, y: number, w: number, h: number, r: number, g: number, b: number) =>
-      cur().push(`${r} ${g} ${b} rg ${x} ${y} ${w} ${h} re f`);
-
+      cur().push(`${r} ${g} ${b} rg ${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
     const line = (x1: number, y1: number, x2: number, y2: number, r: number, g: number, b: number, lw = 0.5) =>
-      cur().push(`${r} ${g} ${b} RG ${lw} w ${x1} ${y1} m ${x2} ${y2} l S`);
-
+      cur().push(`${r} ${g} ${b} RG ${lw} w ${x1.toFixed(2)} ${y1.toFixed(2)} m ${x2.toFixed(2)} ${y2.toFixed(2)} l S`);
     const txt = (text: string, x: number, y: number, size: number, r: number, g: number, b: number, bold = false) =>
-      cur().push(`${r} ${g} ${b} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${y} Td (${this.pdfString(text)}) Tj ET`);
+      cur().push(`${r} ${g} ${b} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td (${this.pdfString(text)}) Tj ET`);
+    // Ancho aproximado de Helvetica para alinear a la derecha / truncar
+    const textWidth = (text: string, size: number) => text.length * size * 0.5;
+    const fit = (text: string, size: number, maxWidth: number) => {
+      if (textWidth(text, size) <= maxWidth) return text;
+      const chars = Math.max(3, Math.floor(maxWidth / (size * 0.5)) - 1);
+      return text.substring(0, chars) + '…';
+    };
+    const txtRight = (text: string, right: number, y: number, size: number, r: number, g: number, b: number, bold = false) =>
+      txt(text, right - textWidth(text, size), y, size, r, g, b, bold);
 
-    const chartCard = (x: number, y: number, width: number, height: number, title: string): number => {
-      const top = y + height;
-      rect(x, y, width, height, 1, 1, 1);
-      line(x, y, x + width, y, 0.86, 0.9, 0.9);
-      line(x, top, x + width, top, 0.86, 0.9, 0.9);
-      line(x, y, x, top, 0.86, 0.9, 0.9);
-      line(x + width, y, x + width, top, 0.86, 0.9, 0.9);
-      txt(title, x + 12, top - 23, 10, 0.09, 0.25, 0.46, true);
-      line(x + 12, top - 30, x + width - 12, top - 30, 0.8, 0.85, 0.87);
-      return top - 42;
+    const pageHeader = (title: string, subtitle: string) => {
+      rect(0, 778, 595, 64, navy[0], navy[1], navy[2]);
+      txt('AVELLANEDA FC', 40, 815, 18, 1, 1, 1, true);
+      txt(title, 40, 796, 10, 1, 1, 1);
+      txtRight(subtitle, 555, 796, 8, 0.85, 0.9, 1);
     };
 
-    // ── PÁGINA 1 — CABECERA ───────────────────────────────────────
-    rect(0, 778, 595, 64, 0.09, 0.25, 0.46);
-    txt('AVELLANEDA FC', 40, 815, 18, 1, 1, 1, true);
-    txt('Reporte estadistico', 40, 795, 10, 1, 1, 1);
-    txt(`Periodo: ${report.filters.desde || '—'} al ${report.filters.hasta || '—'}`, 40, 761, 10, 0.18, 0.24, 0.27);
-    txt(`Disciplina: ${this.disciplineName(report.filters.disciplina)}`, 40, 746, 10, 0.18, 0.24, 0.27);
-    txt(`Generado: ${new Date().toLocaleString('es-AR')}`, 350, 761, 8, 0.5, 0.5, 0.5);
+    /** Tarjeta de gráfico con título; devuelve el borde superior del área útil */
+    const card = (x: number, y: number, w: number, h: number, title: string, subtitle = ''): number => {
+      const top = y + h;
+      rect(x, y, w, h, 1, 1, 1);
+      line(x, y, x + w, y, 0.86, 0.9, 0.9);
+      line(x, top, x + w, top, 0.86, 0.9, 0.9);
+      line(x, y, x, top, 0.86, 0.9, 0.9);
+      line(x + w, y, x + w, top, 0.86, 0.9, 0.9);
+      txt(title, x + 12, top - 20, 10, navy[0], navy[1], navy[2], true);
+      if (subtitle) txt(subtitle, x + 12, top - 31, 6.5, 0.5, 0.55, 0.57);
+      line(x + 12, top - 37, x + w - 12, top - 37, 0.86, 0.9, 0.9);
+      return top - 48;
+    };
 
-    // ── MÉTRICAS (4 tarjetas) ─────────────────────────────────────
-    const cards = [
-      ['Total atletas',         String(report.metrics.totalAtletas)],
-      ['Asistencia promedio',   `${report.metrics.promedioAsistencia}%`],
-      ['Recursos en uso',       String(report.metrics.recursosEnUso)],
-      ['Solicitudes resueltas', String(report.metrics.solicitudesResueltas)]
+    const colors: [number, number, number][] = [
+      [0.03, 0.50, 0.55], [0.94, 0.63, 0.01], [0.14, 0.39, 0.67], [0.48, 0.62, 0.23],
+      [0.82, 0.29, 0.36], [0.39, 0.33, 0.50], [0.32, 0.65, 0.46], [0.93, 0.42, 0.35]
     ];
-    cards.forEach(([label, value], i) => {
-      const cx = 40 + (i % 2) * 260, cy = 695 - Math.floor(i / 2) * 50;
-      rect(cx, cy, 245, 42, 0.94, 0.96, 0.98);
-      line(cx, cy + 42, cx, cy, 0.09, 0.25, 0.46, 3);
-      txt(label, cx + 10, cy + 28, 8, 0.41, 0.49, 0.51);
-      txt(value,  cx + 10, cy + 10, 13, 0.09, 0.25, 0.46, true);
+    const empty = (x: number, y: number, msg: string) => txt(msg, x, y, 7.5, 0.55, 0.6, 0.62);
+
+    // ── PÁGINA 1: encabezado, filtros activos e indicadores ─────────────
+    const generado = new Date().toLocaleString('es-AR');
+    pageHeader('Reporte estadistico del club', `Generado: ${generado}`);
+
+    rect(40, 726, 515, 40, 0.95, 0.97, 0.98);
+    txt('FILTROS APLICADOS', 52, 753, 7, 0.45, 0.5, 0.52, true);
+    txt(`Desde: ${report.filters.desde || 'sin limite'}`, 52, 737, 9, 0.18, 0.24, 0.27);
+    txt(`Hasta: ${report.filters.hasta || 'sin limite'}`, 200, 737, 9, 0.18, 0.24, 0.27);
+    txt(`Disciplina: ${this.disciplineName(report.filters.disciplina)}`, 348, 737, 9, 0.18, 0.24, 0.27);
+
+    txt('Indicadores generales', 40, 700, 11, navy[0], navy[1], navy[2], true);
+    const metrics = this.metricRows(report);
+    const cardW = (515 - 3 * 10) / 4;
+    metrics.forEach(([label, value], i) => {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      const cx = 40 + col * (cardW + 10);
+      const cy = 636 - row * 58;
+      const [cr, cg, cb] = colors[i % colors.length];
+      rect(cx, cy, cardW, 50, 0.95, 0.97, 0.98);
+      rect(cx, cy + 47, cardW, 3, cr, cg, cb);
+      txt(String(label), cx + 9, cy + 30, 7.5, 0.41, 0.49, 0.51);
+      txt(String(value), cx + 9, cy + 11, 15, navy[0], navy[1], navy[2], true);
     });
 
-    // ── GRÁFICOS — cuadrícula con áreas reservadas y límites de página ──
-    const chartColors = [
-      [0.03, 0.50, 0.55], [0.94, 0.63, 0.01], [0.14, 0.39, 0.67],
-      [0.48, 0.62, 0.23], [0.82, 0.29, 0.36], [0.39, 0.33, 0.50],
-      [0.32, 0.65, 0.46], [0.93, 0.42, 0.35]
-    ];
-    const disc = report.atletasPorDisciplina.filter(d => d.total > 0);
+    // ── Gráficos: 2 filas x 2 columnas, áreas fijas sin superposición ──
+    const chartW = 252;
+    const chartH = 196;
+    const leftX = 40;
+    const rightX = 303;
+    const row1Y = 560 - chartH;          // 364 .. 560
+    const row2Y = row1Y - 16 - chartH;   // 152 .. 348
+
+    // 1) Atletas por disciplina (barras horizontales)
+    const disc = report.atletasPorDisciplina.filter(d => d.total > 0).slice(0, 8);
+    let top = card(leftX, row1Y, chartW, chartH, 'Atletas por disciplina', 'Cantidad de atletas registrados');
+    if (disc.length) {
+      const maxDisc = Math.max(...disc.map(d => d.total), 1);
+      disc.forEach((d, i) => {
+        const y = top - 4 - i * 18;
+        const [cr, cg, cb] = colors[i % colors.length];
+        txt(fit(d.nombre, 7.5, 170), leftX + 12, y, 7.5, 0.2, 0.28, 0.32);
+        txtRight(String(d.total), leftX + chartW - 12, y, 7.5, 0.2, 0.28, 0.32, true);
+        rect(leftX + 12, y - 9, Math.max(3, (d.total / maxDisc) * (chartW - 24)), 5, cr, cg, cb);
+      });
+    } else empty(leftX + 12, top - 8, 'Sin atletas para los filtros seleccionados.');
+
+    // 2) Tendencia de asistencia semanal (%)
     const att = report.asistenciaSemanal.slice(-8);
-    const disc2 = disc.slice(0, 8);
-    const res = report.recursosMasSolicitados.filter(r => r.total > 0).slice(0, 5);
-    const topChartHeight = Math.max(190, 70 + Math.min(disc.length, 7) * 18);
-    const bottomChartHeight = Math.max(
-      200,
-      70 + Math.max(disc2.length * 17, res.length * 27)
-    );
-    const chartGap = 20;
-    let chartsTop = 592;
-    if (chartsTop - topChartHeight - chartGap - bottomChartHeight < 45) {
-      newPage();
-      rect(0, 778, 595, 64, 0.09, 0.25, 0.46);
-      txt('AVELLANEDA FC — Graficos', 40, 815, 16, 1, 1, 1, true);
-      chartsTop = 760;
-    }
-    const topChartY = chartsTop - topChartHeight;
-    const bottomChartY = topChartY - chartGap - bottomChartHeight;
-    const leftChartX = 40;
-    const rightChartX = 305;
-    const chartWidth = 250;
-
-    // Barras horizontales: etiquetas, valores y barras usan renglones separados.
-    const discContentTop = chartCard(leftChartX, topChartY, chartWidth, topChartHeight, 'Atletas por disciplina');
-    const maxDisc = Math.max(...disc.map(d => d.total), 1);
-    disc.slice(0, 7).forEach((d, i) => {
-      const rowY = discContentTop - 8 - i * 18;
-      const [cr, cg, cb] = chartColors[i % chartColors.length];
-      txt(d.nombre.substring(0, 27), leftChartX + 12, rowY, 7, 0.2, 0.28, 0.32);
-      txt(String(d.total), leftChartX + chartWidth - 25, rowY, 7, 0.2, 0.28, 0.32, true);
-      rect(leftChartX + 12, rowY - 8, Math.max(3, (d.total / maxDisc) * (chartWidth - 48)), 5, cr, cg, cb);
-    });
-
-    // Barras verticales con eje y etiquetas dentro del área reservada.
-    chartCard(rightChartX, topChartY, chartWidth, topChartHeight, 'Tendencia de asistencia (%)');
-    if (att.length > 0) {
-      const plotBottom = topChartY + 22;
-      const plotHeight = 88;
-      const plotLeft = rightChartX + 31;
-      const plotWidth = chartWidth - 45;
+    top = card(rightX, row1Y, chartW, chartH, 'Tendencia de asistencia (%)', 'Porcentaje de presentes por semana');
+    if (att.length) {
+      const plotBottom = row1Y + 24;
+      const plotHeight = top - plotBottom - 14;
+      const plotLeft = rightX + 34;
+      const plotWidth = chartW - 46;
+      [0, 50, 100].forEach(v => {
+        const vy = plotBottom + (v / 100) * plotHeight;
+        line(plotLeft, vy, plotLeft + plotWidth, vy, 0.9, 0.92, 0.93, 0.3);
+        txtRight(`${v}%`, plotLeft - 4, vy - 2, 5.5, 0.6, 0.6, 0.6);
+      });
       const step = plotWidth / att.length;
-      const barW = Math.max(8, Math.min(20, step - 5));
+      const barW = Math.max(8, Math.min(20, step - 8));
       att.forEach((a, i) => {
         const bx = plotLeft + i * step + (step - barW) / 2;
-        const bh = Math.max(2, (a.porcentaje / 100) * plotHeight);
+        const bh = Math.max(2, (Math.min(a.porcentaje, 100) / 100) * plotHeight);
         rect(bx, plotBottom, barW, bh, 0.14, 0.39, 0.67);
-        rect(bx, plotBottom + bh - Math.min(3, bh), barW, Math.min(3, bh), 0.09, 0.25, 0.46);
-        txt(`${a.porcentaje}%`, bx - 2, plotBottom + bh + 4, 5, 0.2, 0.28, 0.32);
-        txt(a.periodo.substring(0, 8), bx - 4, plotBottom - 11, 5, 0.5, 0.5, 0.5);
+        txt(`${a.porcentaje}%`, bx + barW / 2 - textWidth(`${a.porcentaje}%`, 5.5) / 2, plotBottom + bh + 3, 5.5, 0.2, 0.28, 0.32, true);
+        txt(a.periodo, bx + barW / 2 - textWidth(a.periodo, 5.5) / 2, plotBottom - 10, 5.5, 0.5, 0.5, 0.5);
       });
-      [0, 25, 50, 75, 100].forEach(v => {
-        const vy = plotBottom + (v / 100) * plotHeight;
-        line(plotLeft, vy, rightChartX + chartWidth - 10, vy, 0.88, 0.9, 0.92, 0.3);
-        txt(`${v}%`, rightChartX + 7, vy - 2, 5, 0.6, 0.6, 0.6);
+    } else empty(rightX + 12, top - 8, 'Sin asistencias registradas en el periodo.');
+
+    // 3) Distribución por disciplina (donut + leyenda en columnas separadas)
+    const donut = report.atletasPorDisciplina.filter(d => d.total > 0).slice(0, 8);
+    top = card(leftX, row2Y, chartW, chartH, 'Distribucion por disciplina', 'Participacion de cada disciplina sobre el total');
+    if (donut.length) {
+      const total = donut.reduce((s, d) => s + d.total, 0);
+      const cx = leftX + 66;
+      const cy = row2Y + (top - row2Y) / 2 + 2;
+      this.drawPdfDonut(cur(), cx, cy, 48, 25, donut.map((d, i) => ({ value: d.total, total, color: colors[i % colors.length] })));
+      donut.forEach((d, i) => {
+        const ly = top - 4 - i * 16;
+        const [cr, cg, cb] = colors[i % colors.length];
+        rect(leftX + 128, ly - 1, 7, 7, cr, cg, cb);
+        txt(fit(`${d.nombre} (${d.total})`, 6.5, chartW - 150), leftX + 140, ly, 6.5, 0.2, 0.28, 0.32);
       });
+    } else empty(leftX + 12, top - 8, 'Sin atletas para los filtros seleccionados.');
+
+    // 4) Altas de atletas por semana
+    const regs = report.registrosPorPeriodo.slice(-8);
+    top = card(rightX, row2Y, chartW, chartH, 'Altas de atletas por semana', 'Nuevos atletas registrados');
+    if (regs.length) {
+      const plotBottom = row2Y + 24;
+      const plotHeight = top - plotBottom - 14;
+      const plotLeft = rightX + 20;
+      const plotWidth = chartW - 32;
+      const maxReg = Math.max(...regs.map(r => r.total), 1);
+      line(plotLeft, plotBottom, plotLeft + plotWidth, plotBottom, 0.8, 0.84, 0.86, 0.5);
+      const step = plotWidth / regs.length;
+      const barW = Math.max(8, Math.min(20, step - 8));
+      regs.forEach((r, i) => {
+        const bx = plotLeft + i * step + (step - barW) / 2;
+        const bh = Math.max(2, (r.total / maxReg) * plotHeight);
+        rect(bx, plotBottom, barW, bh, 0.03, 0.50, 0.55);
+        txt(String(r.total), bx + barW / 2 - textWidth(String(r.total), 5.5) / 2, plotBottom + bh + 3, 5.5, 0.2, 0.28, 0.32, true);
+        txt(r.periodo, bx + barW / 2 - textWidth(r.periodo, 5.5) / 2, plotBottom - 10, 5.5, 0.5, 0.5, 0.5);
+      });
+    } else empty(rightX + 12, top - 8, 'Sin altas de atletas en el periodo.');
+
+    // ── PÁGINA 2: resúmenes y rankings ─────────────────────────────────
+    P.push([]);
+    pageHeader('Resumenes y rankings', `Periodo: ${report.filters.desde || '-'} al ${report.filters.hasta || '-'}`);
+
+    // Asistencia general (promedio)
+    top = card(40, 630, 515, 120, 'Asistencia general', 'Promedio de asistencia a entrenamientos del periodo');
+    const pct = Math.min(Math.max(report.metrics.promedioAsistencia || 0, 0), 100);
+    txt(`${report.metrics.promedioAsistencia}%`, 52, top - 30, 30, navy[0], navy[1], navy[2], true);
+    txt('asistencia promedio', 52, top - 44, 8, 0.45, 0.5, 0.52);
+    rect(200, top - 30, 340, 10, 0.9, 0.93, 0.94);
+    rect(200, top - 30, (pct / 100) * 340, 10, 0.26, 0.53, 0.35);
+    txt(`Entrenamientos realizados: ${report.metrics.entrenamientosRealizados}`, 200, top - 50, 8, 0.24, 0.31, 0.34);
+    txt(`Mejor semana: ${this.bestWeekOf(report)}`, 200, top - 63, 8, 0.24, 0.31, 0.34);
+
+    // Ranking de recursos más solicitados (top 10)
+    const ranking = report.recursosMasSolicitados.filter(r => r.total > 0).slice(0, 10);
+    const rankH = 62 + Math.max(1, ranking.length) * 22;
+    const rankY = 610 - rankH;
+    top = card(40, rankY, 515, rankH, 'Ranking de recursos mas solicitados', 'Unidades pedidas en solicitudes aprobadas y entregadas');
+    if (ranking.length) {
+      const maxRes = Math.max(...ranking.map(r => r.total), 1);
+      ranking.forEach((r, i) => {
+        const y = top - 6 - i * 22;
+        const [cr, cg, cb] = colors[i % colors.length];
+        rect(52, y - 4, 16, 14, i < 3 ? navy[0] : 0.92, i < 3 ? navy[1] : 0.94, i < 3 ? navy[2] : 0.95);
+        txt(String(i + 1), 57 - (i >= 9 ? 2 : 0), y, 7.5, i < 3 ? 1 : 0.3, i < 3 ? 1 : 0.35, i < 3 ? 1 : 0.38, true);
+        txt(fit(r.nombre, 8, 170), 78, y, 8, 0.2, 0.28, 0.32);
+        rect(260, y - 1, Math.max(3, (r.total / maxRes) * 250), 7, cr, cg, cb);
+        txtRight(String(r.total), 545, y, 8, 0.2, 0.28, 0.32, true);
+      });
+    } else empty(52, top - 8, 'No hay solicitudes de recursos resueltas en el periodo.');
+
+    // Ranking de disciplinas por asistencia
+    const discRank = report.atletasPorDisciplina
+      .filter(d => d.total > 0)
+      .sort((a, b) => (b.pctAsistencia || 0) - (a.pctAsistencia || 0))
+      .slice(0, 8);
+    const dH = 62 + Math.max(1, discRank.length) * 20;
+    const dY = rankY - 20 - dH;
+    if (dY > 50) {
+      top = card(40, dY, 515, dH, 'Ranking de disciplinas por asistencia', 'Porcentaje promedio de asistencia de sus atletas');
+      if (discRank.length) {
+        discRank.forEach((d, i) => {
+          const y = top - 6 - i * 20;
+          txt(`${i + 1}.`, 52, y, 8, 0.3, 0.35, 0.38, true);
+          txt(fit(d.nombre, 8, 170), 70, y, 8, 0.2, 0.28, 0.32);
+          rect(260, y - 1, Math.max(3, ((d.pctAsistencia || 0) / 100) * 250), 7, 0.26, 0.53, 0.35);
+          txtRight(`${d.pctAsistencia || 0}%`, 545, y, 8, 0.2, 0.28, 0.32, true);
+        });
+      } else empty(52, top - 8, 'Sin datos de asistencia por disciplina.');
     }
 
-    // Donut y leyenda se mantienen en columnas independientes.
-    const donutContentTop = chartCard(leftChartX, bottomChartY, chartWidth, bottomChartHeight, 'Distribución por disciplina');
-    if (disc2.length > 0) {
-      const total2 = disc2.reduce((s, d) => s + d.total, 0);
-      const cx2 = leftChartX + 68;
-      const cy2 = bottomChartY + bottomChartHeight / 2 - 5;
-      const R = 49;
-      const r2 = 25;
-      this.drawPdfDonut(cur(), cx2, cy2, R, r2, disc2.map((d, i) => ({
-        value: d.total,
-        total: total2,
-        color: chartColors[i % chartColors.length] as [number,number,number]
-      })));
-      disc2.slice(0, 8).forEach((d, i) => {
-        const ly = donutContentTop - 8 - i * 17;
-        const [cr, cg, cb] = chartColors[i % chartColors.length];
-        rect(leftChartX + 132, ly - 1, 7, 7, cr, cg, cb);
-        txt(`${d.nombre.substring(0, 18)} (${d.total})`, leftChartX + 144, ly, 6.5, 0.2, 0.28, 0.32);
-      });
-    }
-
-    // Ranking de recursos: cada valor y barra queda dentro de su propia fila.
-    const resourcesContentTop = chartCard(rightChartX, bottomChartY, chartWidth, bottomChartHeight, 'Recursos más solicitados');
-    if (res.length > 0) {
-      const maxResource = Math.max(...res.map(item => item.total), 1);
-      res.forEach((r, i) => {
-        const rowY = resourcesContentTop - 8 - i * 27;
-        const [cr, cg, cb] = chartColors[i % chartColors.length];
-        txt(r.nombre.substring(0, 25), rightChartX + 12, rowY, 7, 0.2, 0.28, 0.32);
-        txt(String(r.total), rightChartX + chartWidth - 26, rowY, 7, 0.2, 0.28, 0.32, true);
-        rect(rightChartX + 12, rowY - 9, Math.max(3, (r.total / maxResource) * (chartWidth - 48)), 5, cr, cg, cb);
-      });
-    }
-
-    // ── PÁGINA 2 — TABLAS ─────────────────────────────────────────
-    newPage();
-    rect(0, 778, 595, 64, 0.09, 0.25, 0.46);
-    txt('AVELLANEDA FC — Detalle', 40, 815, 16, 1, 1, 1, true);
-    txt('Tablas de asistencia, actividad de recursos y ranking de atletas', 40, 797, 9, 1, 1, 1);
-
-    // Ranking de atletas (usa fn_porcentaje_asistencia vía SP)
-    if (report.rankingAtletas && report.rankingAtletas.length > 0) {
-      txt('Ranking de atletas por asistencia', 40, 754, 11, 0.09, 0.25, 0.46, true);
-      line(40, 748, 555, 748, 0.8, 0.85, 0.87);
-      rect(40, 728, 515, 17, 0.92, 0.95, 0.95);
-      txt('Atleta', 44, 732, 8, 0.2, 0.29, 0.32, true);
-      txt('Deporte', 220, 732, 8, 0.2, 0.29, 0.32, true);
-      txt('% Asistencia', 340, 732, 8, 0.2, 0.29, 0.32, true);
-      txt('Sesiones', 440, 732, 8, 0.2, 0.29, 0.32, true);
-      let ry = 714;
-      report.rankingAtletas.forEach((a, i) => {
-        if (i % 2 === 0) rect(40, ry - 4, 515, 16, 0.97, 0.98, 0.99);
-        txt(a.atleta, 44, ry, 8, 0.24, 0.31, 0.34);
-        txt(a.deporte, 220, ry, 8, 0.24, 0.31, 0.34);
-        // Mini barra de % asistencia
-        const bw = Math.max(2, (a.pctAsistencia / 100) * 80);
-        rect(340, ry - 1, bw, 8, 0.03, 0.50, 0.55);
-        txt(`${a.pctAsistencia}%`, 425, ry, 7.5, 0.2, 0.28, 0.32);
-        txt(String(a.sesTotales), 440, ry, 8, 0.24, 0.31, 0.34);
-        line(40, ry - 5, 555, ry - 5, 0.86, 0.90, 0.90, 0.4);
-        ry -= 16;
-      });
-    }
-
-    // Tabla asistencias detalle
-    let ty = pages.length === 1 ? 350 : Math.min((pages[pages.length - 1] as string[]).length > 0 ? 440 : 720, 440);
-    ty = this.appendPdfTable(
-      P, 'Asistencia a entrenamientos', ['Atleta', 'Entrenamiento', 'Fecha', 'Estado'],
-      report.asistenciasDetalle.map(i => [i.atleta, i.entrenamiento, this.formatDate(i.fecha), i.presente ? 'Presente' : 'Ausente']),
-      400, [130, 175, 120, 90], txt
-    );
-    this.appendPdfTable(
-      P, 'Actividad de recursos', ['Recurso', 'Responsable', 'Fecha', 'Estado'],
-      report.actividadRecursos.map(i => [i.recurso, i.usuario, this.formatDate(i.fecha), i.estado]),
-      ty - 16, [130, 145, 135, 105], txt
-    );
-
-    // ── PIE DE PÁGINA en cada hoja ────────────────────────────────
+    // ── Pie de página ───────────────────────────────────────────────
     P.forEach((page, idx) => {
-      page.push(`0.48 0.53 0.55 rg BT /F1 8 Tf 40 24 Td (Avellaneda FC  |  Pagina ${idx + 1} de ${P.length}  |  Generado con sp_reporte_general + fn_porcentaje_asistencia) Tj ET`);
+      page.push(`0.86 0.9 0.9 RG 0.5 w 40 38 m 555 38 l S`);
+      page.push(`0.48 0.53 0.55 rg BT /F1 7.5 Tf 40 26 Td (${this.pdfString(`Avellaneda FC  |  Reporte estadistico  |  Pagina ${idx + 1} de ${P.length}`)}) Tj ET`);
     });
 
     this.downloadBlob(this.createPdf(P), this.fileName('pdf'));
   }
 
-  private appendPdfTable(pages: string[][], title: string, headers: string[], rows: string[][], startY: number, widths: number[], addText: (text: string, x: number, y: number, size: number, r: number, g: number, b: number, bold?: boolean) => void): number {
-    const x = 40;
-    const tableWidth = widths.reduce((sum, width) => sum + width, 0);
-    let y = startY;
-    const addHeading = (continued: boolean): void => {
-      if (y < 74) { pages.push([]); y = 790; }
-      pages[pages.length - 1].push(`0.03 0.5 0.55 rg ${x} ${y - 17} ${tableWidth} 20 re f`);
-      addText(continued ? `${title} (continuacion)` : title, x + 8, y - 12, 10, 1, 1, 1, true);
-      y -= 23;
-      pages[pages.length - 1].push(`0.92 0.95 0.95 rg ${x} ${y - 16} ${tableWidth} 18 re f`);
-      let columnX = x;
-      headers.forEach((header, index) => {
-        addText(header, columnX + 5, y - 11, 8, 0.2, 0.29, 0.32, true);
-        columnX += widths[index];
-      });
-      y -= 20;
-    };
-    addHeading(false);
-
-    rows.forEach(row => {
-      const cells = row.map((value, index) => this.wrapText(value || '-', Math.max(12, Math.floor((widths[index] - 10) / 4.5))));
-      const lineCount = Math.max(1, ...cells.map(lines => lines.length));
-      const rowHeight = Math.max(18, lineCount * 10 + 5);
-      if (y - rowHeight < 42) { pages.push([]); y = 790; addHeading(true); }
-      let columnX = x;
-      cells.forEach((lines, index) => {
-        lines.forEach((line, lineIndex) => addText(line, columnX + 5, y - 10 - lineIndex * 10, 7, 0.24, 0.31, 0.34));
-        columnX += widths[index];
-      });
-      y -= rowHeight;
-      pages[pages.length - 1].push(`0.86 0.9 0.9 RG 0.5 w ${x} ${y} m ${x + tableWidth} ${y} l S`);
-    });
-    return y;
+  private bestWeekOf(report: ReportResponse): string {
+    const weeks = report.asistenciaSemanal || [];
+    if (!weeks.length) return '-';
+    const best = weeks.reduce((a, b) => (b.porcentaje > a.porcentaje ? b : a));
+    return `${best.periodo} (${best.porcentaje}%)`;
   }
 
   /**
@@ -687,22 +700,6 @@ export class ReportesAdminComponent implements OnInit {
     }).join('');
   }
 
-  private wrapText(value: string, maxCharacters: number): string[] {
-    const words = value.split(/\s+/);
-    const lines: string[] = [];
-    let line = '';
-    words.forEach(word => {
-      if (line && `${line} ${word}`.length > maxCharacters) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = line ? `${line} ${word}` : word;
-      }
-    });
-    if (line) lines.push(line);
-    return lines.length ? lines : [''];
-  }
-
   private xmlEscape(value: string): string {
     return value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[character] || character)
       .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
@@ -730,16 +727,6 @@ export class ReportesAdminComponent implements OnInit {
 
   private disciplineName(id: string): string {
     return this.disciplinas.find(item => item.id === id)?.nombre || 'Todas las disciplinas';
-  }
-
-  private statusName(status: string): string {
-    return status.charAt(0).toUpperCase() + status.slice(1);
-  }
-
-  private formatDate(value: string | Date): string {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return String(value);
-    return new Intl.DateTimeFormat('es-AR', { dateStyle: 'short', timeStyle: 'short' }).format(date);
   }
 
   private defaultFilters(): ReportFilters {

@@ -175,7 +175,23 @@ async function ddl(conn, sql) {
            WHERE sol.estado IN ('aprobada','entregada')
              AND (p_desde IS NULL OR sol.creado_en >= p_desde)
              AND (p_hasta IS NULL OR sol.creado_en < DATE_ADD(p_hasta, INTERVAL 1 DAY))
-          ) AS solicitudes_resueltas;
+          ) AS solicitudes_resueltas,
+          (SELECT COUNT(*) FROM sesiones s
+           WHERE s.estado = 'finalizada'
+             AND (p_deporte_id = 0 OR s.deporte_id = p_deporte_id)
+             AND (p_desde IS NULL OR s.fecha_hora >= p_desde)
+             AND (p_hasta IS NULL OR s.fecha_hora < DATE_ADD(p_hasta, INTERVAL 1 DAY))
+          ) AS entrenamientos_realizados,
+          (SELECT COUNT(*) FROM noticias n
+           WHERE n.publicada = TRUE
+             AND (p_desde IS NULL OR n.creado_en >= p_desde)
+             AND (p_hasta IS NULL OR n.creado_en < DATE_ADD(p_hasta, INTERVAL 1 DAY))
+          ) AS noticias_publicadas,
+          (SELECT COUNT(*) FROM eventos e
+           WHERE e.publicado = TRUE
+             AND (p_desde IS NULL OR e.fecha_hora >= p_desde)
+             AND (p_hasta IS NULL OR e.fecha_hora < DATE_ADD(p_hasta, INTERVAL 1 DAY))
+          ) AS eventos_organizados;
 
         -- 2. ATLETAS POR DISCIPLINA
         SELECT d.id, d.nombre, COUNT(a.id) AS total,
@@ -219,7 +235,7 @@ async function ddl(conn, sql) {
         WHERE sol.estado IN ('aprobada','entregada')
           AND (p_desde IS NULL OR sol.creado_en >= p_desde)
           AND (p_hasta IS NULL OR sol.creado_en < DATE_ADD(p_hasta, INTERVAL 1 DAY))
-        GROUP BY ci.id, ci.nombre ORDER BY total DESC, ci.nombre LIMIT 5;
+        GROUP BY ci.id, ci.nombre ORDER BY total DESC, ci.nombre LIMIT 10;
 
         -- 6. DETALLE ASISTENCIAS
         SELECT CONCAT(u.nombre,' ',u.apellido) AS atleta,

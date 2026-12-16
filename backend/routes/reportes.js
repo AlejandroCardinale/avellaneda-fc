@@ -36,9 +36,8 @@ async function buildReport(filters) {
   const attendance         = results[2];   // asistencia semanal
   const registrations      = results[3];   // registros por período
   const requested          = results[4];   // recursos más solicitados
-  const attendanceDetails  = results[5];   // detalle asistencias
-  const resourceActivity   = results[6];   // actividad recursos
-  const ranking            = results[7];   // ranking atletas
+  // results[5..7] (detalle de asistencias, actividad de recursos y ranking de
+  // atletas) ya no se exponen: el reporte muestra solo resúmenes y rankings.
 
   return {
     filters: {
@@ -50,7 +49,10 @@ async function buildReport(filters) {
       totalAtletas:          Number(summary?.total_atletas          || 0),
       promedioAsistencia:    Number(summary?.promedio_asistencia    || 0),
       recursosEnUso:         Number(summary?.recursos_en_uso        || 0),
-      solicitudesResueltas:  Number(summary?.solicitudes_resueltas  || 0)
+      solicitudesResueltas:  Number(summary?.solicitudes_resueltas  || 0),
+      entrenamientosRealizados: Number(summary?.entrenamientos_realizados || 0),
+      noticiasPublicadas:    Number(summary?.noticias_publicadas    || 0),
+      eventosOrganizados:    Number(summary?.eventos_organizados    || 0)
     },
     atletasPorDisciplina: (disciplines || []).map(r => ({
       id:    r.id,
@@ -69,24 +71,6 @@ async function buildReport(filters) {
     recursosMasSolicitados: (requested || []).map(r => ({
       nombre: r.nombre,
       total:  Number(r.total || 0)
-    })),
-    asistenciasDetalle: (attendanceDetails || []).map(r => ({
-      atleta:        r.atleta,
-      entrenamiento: r.entrenamiento,
-      fecha:         r.fecha,
-      presente:      Boolean(r.presente)
-    })),
-    actividadRecursos: (resourceActivity || []).map(r => ({
-      recurso:  r.recurso,
-      usuario:  r.usuario,
-      fecha:    r.fecha,
-      estado:   r.estado
-    })),
-    rankingAtletas: (ranking || []).map(r => ({
-      atleta:         r.atleta,
-      deporte:        r.deporte,
-      pctAsistencia:  Number(r.pct_asistencia || 0),
-      sesTotales:     Number(r.sesiones_totales || 0)
     }))
   };
 }
@@ -113,15 +97,15 @@ router.get('/export', async (req, res) => {
       ['Promedio asistencia',   `${report.metrics.promedioAsistencia}%`],
       ['Recursos en uso',       report.metrics.recursosEnUso],
       ['Solicitudes resueltas', report.metrics.solicitudesResueltas],
+      ['Entrenamientos realizados', report.metrics.entrenamientosRealizados],
+      ['Noticias publicadas',   report.metrics.noticiasPublicadas],
+      ['Eventos organizados',   report.metrics.eventosOrganizados],
       [],
       ['Atletas por disciplina', 'Total', '% Asistencia'],
       ...report.atletasPorDisciplina.map(i => [i.nombre, i.total, `${i.pctAsistencia}%`]),
       [],
       ['Recursos mas solicitados', 'Cantidad'],
       ...report.recursosMasSolicitados.map(i => [i.nombre, i.total]),
-      [],
-      ['Ranking atletas', 'Deporte', '% Asistencia', 'Sesiones'],
-      ...report.rankingAtletas.map(i => [i.atleta, i.deporte, `${i.pctAsistencia}%`, i.sesTotales])
     ];
 
     const csv = lines
