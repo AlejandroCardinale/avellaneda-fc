@@ -29,7 +29,7 @@
       <div>
         <h2 class="section-title mb-32">Próximos Eventos</h2>
         <div class="events-list" *ngIf="filteredEvents.length > 0; else noEvents">
-          <div class="event-card card" *ngFor="let ev of filteredEvents">
+          <div class="event-card card" *ngFor="let ev of pagedEvents">
             <div class="event-card-img">
               <img [src]="ev.image || ev.imagen_url || 'images/football_pitch.png'" [alt]="ev.title || ev.titulo">
               <span class="badge badge-blue">{{ ev.category || ev.categoria }}</span>
@@ -53,6 +53,18 @@
           </div>
         </div>
         
+        <nav class="events-pagination" *ngIf="totalPages > 1" aria-label="Paginación de eventos">
+          <span class="pagination-info">Mostrando {{ rangeStart }}–{{ rangeEnd }} de {{ filteredEvents.length }} eventos</span>
+          <div class="pagination-buttons">
+            <button type="button" (click)="goToPage(page - 1)" [disabled]="page === 1" aria-label="Página anterior"><i class="fa-solid fa-chevron-left"></i></button>
+            <ng-container *ngFor="let n of pageNumbers">
+              <span class="pagination-gap" *ngIf="n === null">…</span>
+              <button type="button" *ngIf="n !== null" [class.active]="n === page" (click)="goToPage(n)" [attr.aria-current]="n === page ? 'page' : null">{{ n }}</button>
+            </ng-container>
+            <button type="button" (click)="goToPage(page + 1)" [disabled]="page === totalPages" aria-label="Página siguiente"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+        </nav>
+
         <ng-template #noEvents>
           <div class="empty-state card" style="padding: 40px; text-align: center; background: white;">
             <i class="fa-regular fa-calendar-xmark text-muted" style="font-size: 40px; margin-bottom: 16px;"></i>

@@ -215,3 +215,14 @@
   .event-card-img { width: 100%; height: 180px; }
   .event-card-body { flex-direction: column; }
 }
+
+
+/* Paginación de la lista de eventos */
+.events-pagination { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-top: 20px; }
+.pagination-info { color: #64748b; font-size: 13px; }
+.pagination-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.pagination-buttons button { background: #fff; border: 1px solid #dbe3ee; border-radius: 10px; color: #1e293b; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; height: 38px; min-width: 38px; padding: 0 10px; transition: background .15s, border-color .15s; }
+.pagination-buttons button:hover:not(:disabled):not(.active) { background: #f1f5f9; border-color: #c7d2e0; }
+.pagination-buttons button.active { background: #1e40af; border-color: #1e40af; color: #fff; }
+.pagination-buttons button:disabled { cursor: not-allowed; opacity: .45; }
+.pagination-gap { align-self: center; color: #94a3b8; padding: 0 4px; }

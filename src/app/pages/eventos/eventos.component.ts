@@ -84,6 +84,49 @@ export class EventosComponent implements OnInit {
     }
 
     this.filteredEvents = result;
+    this.page = 1;
+  }
+
+  // ── Paginación de la lista (4 eventos por página) ──
+  page = 1;
+  readonly pageSize = 4;
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredEvents.length / this.pageSize));
+  }
+
+  get pagedEvents(): Event[] {
+    const start = (this.page - 1) * this.pageSize;
+    return this.filteredEvents.slice(start, start + this.pageSize);
+  }
+
+  // Números a mostrar: primera, última y las vecinas de la actual; null = "…"
+  get pageNumbers(): (number | null)[] {
+    const total = this.totalPages;
+    const visibles = [...new Set([1, this.page - 1, this.page, this.page + 1, total])]
+      .filter(n => n >= 1 && n <= total)
+      .sort((a, b) => a - b);
+    const result: (number | null)[] = [];
+    visibles.forEach((n, i) => {
+      if (i > 0 && n - visibles[i - 1] > 1) result.push(null);
+      result.push(n);
+    });
+    return result;
+  }
+
+  get rangeStart(): number {
+    return this.filteredEvents.length ? (this.page - 1) * this.pageSize + 1 : 0;
+  }
+
+  get rangeEnd(): number {
+    return Math.min(this.page * this.pageSize, this.filteredEvents.length);
+  }
+
+  goToPage(page: number): void {
+    const next = Math.min(Math.max(page, 1), this.totalPages);
+    if (next === this.page) return;
+    this.page = next;
+    document.querySelector('.events-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   buildCalendar() {
