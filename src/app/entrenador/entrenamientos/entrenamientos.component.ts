@@ -36,11 +36,64 @@ export class EntrenamientosComponent extends EntrenadorViewBase implements OnIni
   readonly absenceReasons = ['Médico', 'Fuerza Mayor', 'Ausente con prev. aviso', 'Día de estudio', 'Otro', 'Injustificado'];
   sessionForm: EntrenamientoPayload = this.emptySessionForm();
 
+  // Filtro por fecha (yyyy-mm-dd) y paginación de la tabla
+  filtroFecha = '';
+  page = 1;
+  readonly pageSize = 8;
+
   ngOnInit(): void {
     this.loadAll();
     if (this.router.parseUrl(this.router.url).queryParams['nuevo'] === 'true') {
       this.newSession();
     }
+  }
+
+  get sesionesFiltradas(): Entrenamiento[] {
+    if (!this.filtroFecha) return this.sesiones;
+    return this.sesiones.filter(session => this.toLocalDay(session.fecha_hora) === this.filtroFecha);
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.sesionesFiltradas.length / this.pageSize));
+  }
+
+  get sesionesPagina(): Entrenamiento[] {
+    const start = (this.page - 1) * this.pageSize;
+    return this.sesionesFiltradas.slice(start, start + this.pageSize);
+  }
+
+  get rangeStart(): number {
+    return this.sesionesFiltradas.length ? (this.page - 1) * this.pageSize + 1 : 0;
+  }
+
+  get rangeEnd(): number {
+    return Math.min(this.page * this.pageSize, this.sesionesFiltradas.length);
+  }
+
+  get pageNumbers(): (number | null)[] {
+    const total = this.totalPages;
+    if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+    const pages = new Set([1, total, this.page - 1, this.page, this.page + 1]);
+    const sorted = [...pages].filter(p => p >= 1 && p <= total).sort((a, b) => a - b);
+    const result: (number | null)[] = [];
+    sorted.forEach((p, i) => {
+      if (i > 0 && p - sorted[i - 1] > 1) result.push(null);
+      result.push(p);
+    });
+    return result;
+  }
+
+  onFechaChange(): void {
+    this.page = 1;
+  }
+
+  limpiarFecha(): void {
+    this.filtroFecha = '';
+    this.page = 1;
+  }
+
+  goToPage(page: number): void {
+    this.page = Math.min(Math.max(1, page), this.totalPages);
   }
 
   get presentAttendanceCount(): number {
@@ -53,6 +106,7 @@ export class EntrenamientosComponent extends EntrenadorViewBase implements OnIni
     this.service.listarSesiones().subscribe({
       next: sessions => {
         this.sesiones = sessions;
+        this.page = Math.min(this.page, this.totalPages);
         this.loading = false;
       },
       error: error => {
@@ -204,6 +258,13 @@ export class EntrenamientosComponent extends EntrenadorViewBase implements OnIni
       categoria_id: null,
       instalacion_id: null
     };
+  }
+
+  private toLocalDay(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
   private toLocalInput(value: string): string {

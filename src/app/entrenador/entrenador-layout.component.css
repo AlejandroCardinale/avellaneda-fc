@@ -189,3 +189,16 @@ td a { color: var(--leaf); text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+/* Filtro por fecha y paginación de entrenamientos */
+.session-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.date-filter { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--muted); font-size: 12px; }
+.date-filter input { border: 0; outline: 0; color: var(--ink); font: inherit; font-size: 12px; background: transparent; }
+.filter-count { margin-left: auto; color: var(--muted); font-size: 12px; }
+.session-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.pagination-info { color: var(--muted); font-size: 12px; }
+.pagination-buttons { display: flex; align-items: center; gap: 6px; }
+.page-btn { min-width: 34px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+.page-btn:hover:not(:disabled):not(.active) { border-color: var(--leaf); color: var(--leaf); }
+.page-btn.active { border-color: var(--leaf); background: var(--leaf); color: #fff; font-weight: 600; }
+.page-btn:disabled { opacity: .45; cursor: not-allowed; }
+.page-ellipsis { padding: 0 4px; color: var(--muted); }

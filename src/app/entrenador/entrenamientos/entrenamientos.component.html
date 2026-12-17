@@ -133,6 +133,32 @@
             </div>
           </form>
 
+          <div class="session-filters">
+            <label class="date-filter">
+              <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+              <span>Fecha</span>
+              <input
+                type="date"
+                name="filtroFecha"
+                [(ngModel)]="filtroFecha"
+                (ngModelChange)="onFechaChange()"
+                aria-label="Filtrar entrenamientos por fecha"
+              />
+            </label>
+            <button
+              type="button"
+              class="button button-quiet"
+              *ngIf="filtroFecha"
+              (click)="limpiarFecha()"
+            >
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i> Ver todas las fechas
+            </button>
+            <span class="filter-count">
+              {{ sesionesFiltradas.length }}
+              {{ sesionesFiltradas.length === 1 ? 'entrenamiento' : 'entrenamientos' }}
+            </span>
+          </div>
+
           <div class="table-scroll session-table">
             <table>
               <thead>
@@ -146,7 +172,7 @@
                 </tr>
               </thead>
               <tbody>
-                <tr *ngFor="let session of sesiones">
+                <tr *ngFor="let session of sesionesPagina">
                   <td>
                     <strong>{{ session.titulo }}</strong
                     ><small>{{ session.duracion_min }} minutos</small>
@@ -228,14 +254,30 @@
                     </button>
                   </td>
                 </tr>
-                <tr *ngIf="!sesiones.length">
+                <tr *ngIf="!sesionesFiltradas.length">
                   <td colspan="6" class="empty-state">
-                    Aún no has programado sesiones.
+                    {{ filtroFecha ? 'No hay entrenamientos en la fecha seleccionada.' : 'Aún no has programado sesiones.' }}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
+
+          <nav class="session-pagination" *ngIf="sesionesFiltradas.length > pageSize" aria-label="Paginación de entrenamientos">
+            <span class="pagination-info">Mostrando {{ rangeStart }}–{{ rangeEnd }} de {{ sesionesFiltradas.length }}</span>
+            <div class="pagination-buttons">
+              <button type="button" class="page-btn" (click)="goToPage(page - 1)" [disabled]="page === 1" aria-label="Página anterior">
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+              </button>
+              <ng-container *ngFor="let p of pageNumbers">
+                <span class="page-ellipsis" *ngIf="p === null">…</span>
+                <button *ngIf="p !== null" type="button" class="page-btn" [class.active]="p === page" (click)="goToPage(p)" [attr.aria-current]="p === page ? 'page' : null">{{ p }}</button>
+              </ng-container>
+              <button type="button" class="page-btn" (click)="goToPage(page + 1)" [disabled]="page === totalPages" aria-label="Página siguiente">
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+              </button>
+            </div>
+          </nav>
         </section>
 <div
         class="attendance-backdrop"
