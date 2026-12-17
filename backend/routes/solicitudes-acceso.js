@@ -174,6 +174,21 @@ const aprobarHandler = async (req, res) => {
       }
     }
 
+    // Si es Administrador, asegurar que exista el registro en la tabla administradores
+    if (usuario.rol === 'administrador') {
+      const [adminRows] = await connection.execute(
+        'SELECT id FROM administradores WHERE usuario_id = ?',
+        [usuario.id]
+      );
+
+      if (adminRows.length === 0) {
+        await connection.execute(
+          'INSERT INTO administradores (usuario_id, dni) VALUES (?, ?)',
+          [usuario.id, usuario.dni || String(usuario.id)]
+        );
+      }
+    }
+
     // 4. Activar usuario y cambiar estado a 'aprobado'
     await connection.execute(
       "UPDATE usuarios SET activo = TRUE, estado_registro = 'aprobado' WHERE id = ?",

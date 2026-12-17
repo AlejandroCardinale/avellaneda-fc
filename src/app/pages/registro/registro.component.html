@@ -142,6 +142,13 @@
               <strong>Entrenador</strong>
               <small>Entreno equipos del club</small>
             </label>
+            <label class="rol-option" [class.selected]="f['rol'].value === 'administrador'"
+              (click)="setRol('administrador')">
+              <input type="radio" formControlName="rol" value="administrador" hidden>
+              <div class="rol-icon rol-icon--admin"><i class="fa-solid fa-user-tie" aria-hidden="true"></i></div>
+              <strong>Administrador</strong>
+              <small>Gestiono el club</small>
+            </label>
           </div>
           <span class="form-error" *ngIf="submitted && f['rol'].errors?.['required']">Seleccioná un rol.</span>
         </div>
@@ -186,6 +193,27 @@
             <div class="input-wrapper">
               <i class="fa-solid fa-id-card input-icon"></i>
               <input id="dni-atleta" type="text" class="form-control form-control-icon" placeholder="Ej: 38456789"
+                formControlName="dni" [class.is-invalid]="submitted && f['dni'].errors">
+            </div>
+            <span class="form-error" *ngIf="submitted && f['dni'].errors?.['required']">El DNI es obligatorio.</span>
+            <span class="form-error" *ngIf="submitted && f['dni'].errors?.['minlength']">Mínimo 6 caracteres.</span>
+          </div>
+        </div>
+
+        <!-- SECCIÓN DINÁMICA: CAMPOS ESPECÍFICOS DE ADMINISTRADOR -->
+        <div class="dynamic-section" *ngIf="rolSeleccionado === 'administrador'">
+          <div class="dynamic-header">
+            <div class="dynamic-icon"><i class="fa-solid fa-gear"></i></div>
+            <div>
+              <h3 class="dynamic-title">Datos del Administrador</h3>
+              <p class="dynamic-subtitle">La cuenta queda pendiente hasta que otro administrador del club la apruebe</p>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="dni-admin">DNI / Documento</label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-id-card input-icon"></i>
+              <input id="dni-admin" type="text" class="form-control form-control-icon" placeholder="Ej: 38456789"
                 formControlName="dni" [class.is-invalid]="submitted && f['dni'].errors">
             </div>
             <span class="form-error" *ngIf="submitted && f['dni'].errors?.['required']">El DNI es obligatorio.</span>

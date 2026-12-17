@@ -170,6 +170,11 @@ export class RegistroComponent implements OnInit {
       deporteCtrl?.setValidators([Validators.required]);
       especialidadCtrl?.setValidators([Validators.required, Validators.minLength(3)]);
       categoriaCtrl?.clearValidators();
+    } else {
+      // Administrador: solo DNI, sin campos deportivos
+      deporteCtrl?.clearValidators();
+      categoriaCtrl?.clearValidators();
+      especialidadCtrl?.clearValidators();
     }
 
     deporteCtrl?.updateValueAndValidity();

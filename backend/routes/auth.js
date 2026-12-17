@@ -136,12 +136,12 @@ router.post('/register', async (req, res) => {
     return res.status(400).json({ message: 'El DNI es obligatorio y debe tener al menos 6 caracteres.' });
   }
 
-  // Validar que el rol sea válido. Desde el formulario público solo se puede
-  // solicitar ingreso como Atleta o Entrenador: las cuentas administrativas
-  // las crea el club internamente (no existe un rol que las audite).
-  const rolesPermitidos = ['atleta', 'entrenador'];
+  // Validar que el rol sea válido. Cualquier solicitud (incluida la de
+  // Administrador) queda inactiva y pendiente hasta que un administrador
+  // existente la apruebe desde Solicitudes: nadie obtiene acceso por sí solo.
+  const rolesPermitidos = ['atleta', 'entrenador', 'administrador'];
   if (rol && !rolesPermitidos.includes(rol)) {
-    return res.status(400).json({ message: 'Solo se puede solicitar el ingreso como Atleta o Entrenador.' });
+    return res.status(400).json({ message: 'El rol seleccionado no es válido.' });
   }
   const rolElegido = rol || 'atleta';
 
@@ -165,10 +165,10 @@ router.post('/register', async (req, res) => {
       categoriaValida = catRows.length ? catRows[0].id : null;
     }
 
-    // DNI ya usado por un atleta o entrenador cargado previamente
+    // DNI ya usado por un atleta, entrenador o administrador cargado previamente
     const [dniPerfil] = await connection.execute(
-      'SELECT id FROM atletas WHERE dni = ? UNION SELECT id FROM entrenadores WHERE dni = ? LIMIT 1',
-      [parsedDni, parsedDni]
+      'SELECT id FROM atletas WHERE dni = ? UNION SELECT id FROM entrenadores WHERE dni = ? UNION SELECT id FROM administradores WHERE dni = ? LIMIT 1',
+      [parsedDni, parsedDni, parsedDni]
     );
     if (dniPerfil.length > 0) {
       await connection.rollback();
