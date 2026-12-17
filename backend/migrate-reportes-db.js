@@ -151,7 +151,7 @@ async function ddl(conn, sql) {
         -- 1. MÉTRICAS GLOBALES
         SELECT
           (SELECT COUNT(*) FROM atletas a
-           WHERE a.estado_medico <> 'no_apto'
+           WHERE EXISTS (SELECT 1 FROM usuarios ua WHERE ua.id = a.usuario_id AND ua.activo = TRUE)
              AND (p_deporte_id = 0 OR a.deporte_id = p_deporte_id)
              AND (p_desde IS NULL OR a.fecha_alta >= p_desde)
              AND (p_hasta IS NULL OR a.fecha_alta <= p_hasta)
@@ -198,7 +198,7 @@ async function ddl(conn, sql) {
                COALESCE(ROUND(AVG(fn_porcentaje_asistencia(a.id)),1),0) AS pct_asistencia
         FROM deportes d
         LEFT JOIN atletas a ON a.deporte_id = d.id
-          AND a.estado_medico <> 'no_apto'
+          AND EXISTS (SELECT 1 FROM usuarios ua WHERE ua.id = a.usuario_id AND ua.activo = TRUE)
           AND (p_desde IS NULL OR a.fecha_alta >= p_desde)
           AND (p_hasta IS NULL OR a.fecha_alta <= p_hasta)
         WHERE d.activo = TRUE AND (p_deporte_id = 0 OR d.id = p_deporte_id)
@@ -221,7 +221,7 @@ async function ddl(conn, sql) {
                DATE_FORMAT(MIN(a.fecha_alta),'%d/%m') AS periodo,
                COUNT(*) AS total
         FROM atletas a
-        WHERE a.estado_medico <> 'no_apto'
+        WHERE EXISTS (SELECT 1 FROM usuarios ua WHERE ua.id = a.usuario_id AND ua.activo = TRUE)
           AND (p_deporte_id = 0 OR a.deporte_id = p_deporte_id)
           AND (p_desde IS NULL OR a.fecha_alta >= p_desde)
           AND (p_hasta IS NULL OR a.fecha_alta <= p_hasta)

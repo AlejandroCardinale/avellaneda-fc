@@ -75,8 +75,8 @@
             <td>{{ atleta.categoria || 'Sin categoría' }}</td>
             <td>
               <span class="status-badge"
-                [ngClass]="{ active: atleta.estado === 'apto' || atleta.estado === 'activo', pending: atleta.estado === 'pendiente', inactive: atleta.estado === 'inactivo' || atleta.estado === 'no_apto' }">
-                {{ atleta.estado || 'Activo' }}
+                [ngClass]="{ active: atleta.estado !== 'inactivo', inactive: atleta.estado === 'inactivo' }">
+                {{ getEstadoLabel(atleta.estado) }}
               </span>
             </td>
             <td class="actions-cell">
@@ -154,7 +154,7 @@
             <div class="detail-item"><span>Fecha de inscripción</span><strong>{{ selectedAtleta.fecha_inscripcion ?
                 (selectedAtleta.fecha_inscripcion | date:'dd/MM/yyyy') : 'No informada' }}</strong></div>
             <div class="detail-item"><span>Estado actual</span><strong class="status-badge"
-                [ngClass]="{ active: selectedAtleta.estado === 'apto', pending: selectedAtleta.estado === 'pendiente', inactive: selectedAtleta.estado === 'no_apto' }">{{
+                [ngClass]="{ active: selectedAtleta.estado !== 'inactivo', inactive: selectedAtleta.estado === 'inactivo' }">{{
                 getEstadoLabel(selectedAtleta.estado) }}</strong></div>
           </div>
         </section>
@@ -229,7 +229,6 @@
                   formControlName="estado_inicial">
                   <option value="activo">Activo</option>
                   <option value="inactivo">Inactivo</option>
-                  <option value="pendiente">Pendiente</option>
                 </select></div>
             </div>
           </div>

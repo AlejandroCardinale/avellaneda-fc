@@ -102,7 +102,6 @@ const EVENTOS_DATA = [
     inscripcion_contacto: 'natacion@avellanedafc.com',
     reglas: [
       'Uso obligatorio de gorro de natación y antiparras',
-      'Apto médico acuático vigente registrado en secretaría',
       'Puntualidad en la zona de pre-llamada de cada serie'
     ],
     premios: ['Medallas doradas, plateadas y de bronce', 'Diplomas de participación'],
@@ -366,7 +365,7 @@ const EVENTOS_DATA = [
     inscripcion_abierta: true,
     inscripcion_limite: '01 Dic 2026',
     inscripcion_contacto: 'gimnasio@avellanedafc.com',
-    reglas: ['Uso obligatorio de toalla personal y botella de hidratación', 'Apto médico al día'],
+    reglas: ['Uso obligatorio de toalla personal y botella de hidratación'],
     premios: ['Sorteos de suplementación e hidratación deportiva'],
     publicado: true
   },

@@ -220,7 +220,7 @@ export class RegistrarAtletaComponent implements OnInit {
       fecha_inscripcion: this.toDateInputValue(atleta.fecha_inscripcion) || new Date().toISOString().split('T')[0],
       deporte_id: this.toNumberOrNull(atleta.deporte_id),
       categoria_id: this.toNumberOrNull(atleta.categoria_id),
-      estado_inicial: atleta.estado === 'apto' ? 'activo' : atleta.estado === 'no_apto' ? 'inactivo' : 'pendiente',
+      estado_inicial: atleta.estado === 'inactivo' ? 'inactivo' : 'activo',
       ...this.parseObservaciones(atleta.observaciones)
     });
     this.errorMessage = '';
@@ -247,10 +247,8 @@ export class RegistrarAtletaComponent implements OnInit {
   }
 
   getEstadoLabel(estado?: string): string {
-    if (estado === 'apto') return 'Apto';
-    if (estado === 'no_apto') return 'No apto';
-    if (estado === 'pendiente') return 'Pendiente';
-    return estado || 'Sin estado';
+    // Estado de la cuenta del atleta (Suspender/Activar en Usuarios)
+    return estado === 'inactivo' ? 'Inactivo' : 'Activo';
   }
 
   cerrarModal(): void {

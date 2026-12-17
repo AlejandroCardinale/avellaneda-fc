@@ -130,12 +130,6 @@
               <span class="info-value">{{ perfil.entrenador_nombre || 'Sin asignar' }}</span>
             </div>
             <div class="info-row">
-              <span class="info-label"><i class="fa-solid fa-heart-pulse"></i> Estado médico</span>
-              <span class="badge-status" [ngClass]="'status-' + perfil.estado_medico">
-                {{ estadoMedicoLabel(perfil.estado_medico) }}
-              </span>
-            </div>
-            <div class="info-row">
               <span class="info-label"><i class="fa-solid fa-id-card"></i> DNI</span>
               <span class="info-value">{{ perfil.dni || '—' }}</span>
             </div>
@@ -379,12 +373,6 @@
             <div class="info-row">
               <span class="info-label">Entrenador</span>
               <span class="info-value">{{ perfil.entrenador_nombre || 'Sin asignar' }}</span>
-            </div>
-            <div class="info-row">
-              <span class="info-label">Estado médico</span>
-              <span class="badge-status" [ngClass]="'status-' + perfil.estado_medico">
-                {{ estadoMedicoLabel(perfil.estado_medico) }}
-              </span>
             </div>
           </div>
         </div>

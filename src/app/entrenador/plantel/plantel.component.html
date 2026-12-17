@@ -26,7 +26,6 @@
                   <th>Atleta</th>
                   <th>Categoría</th>
                   <th>Contacto</th>
-                  <th>Estado médico</th>
                   <th>Alta</th>
                 </tr>
               </thead>
@@ -52,15 +51,6 @@
                     ><small *ngIf="athlete.telefono">{{
                       athlete.telefono
                     }}</small>
-                  </td>
-                  <td>
-                    <span
-                      class="medical-status"
-                      [class.pending]="athlete.estado_medico === 'pendiente'"
-                      >{{
-                        athlete.estado_medico === "apto" ? "Apto" : "Pendiente"
-                      }}</span
-                    >
                   </td>
                   <td>{{ athlete.fecha_alta | date: "dd/MM/yyyy" }}</td>
                 </tr>
@@ -114,7 +104,6 @@
               <label>Categoría<strong>{{ athlete.categoria || 'Sin categoría' }}</strong></label>
               <label>Fecha de nacimiento<strong>{{ athlete.fecha_nacimiento ? (athlete.fecha_nacimiento | date: 'dd/MM/yyyy') : 'Sin registrar' }}</strong></label>
               <label>Posición<strong>{{ athlete.posicion || 'Sin registrar' }}</strong></label>
-              <label>Estado médico<strong>{{ athlete.estado_medico === 'apto' ? 'Apto' : 'Pendiente' }}</strong></label>
               <label>Fecha de alta<strong>{{ athlete.fecha_alta ? (athlete.fecha_alta | date: 'dd/MM/yyyy') : 'Sin registrar' }}</strong></label>
             </section>
 

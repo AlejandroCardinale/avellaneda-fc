@@ -28,7 +28,7 @@ router.get('/', async (_req, res) => {
         a.observaciones,
         d.nombre AS deporte,
         c.nombre AS categoria,
-        a.estado_medico AS estado
+        CASE WHEN u.activo THEN 'activo' ELSE 'inactivo' END AS estado
       FROM atletas a
       JOIN usuarios u ON u.id = a.usuario_id
       LEFT JOIN deportes d ON d.id = a.deporte_id
@@ -68,9 +68,8 @@ router.post('/', async (req, res) => {
 
   const normalizedEmail = String(email).trim().toLowerCase();
   const finalPassword = password || 'Atleta1234!';
-  const estado = ['activo', 'inactivo', 'pendiente'].includes(String(estado_inicial || 'activo').toLowerCase())
-    ? String(estado_inicial).toLowerCase()
-    : 'activo';
+  // El estado del atleta es el de su cuenta: activo o inactivo (suspendido)
+  const estado = String(estado_inicial || 'activo').toLowerCase() === 'inactivo' ? 'inactivo' : 'activo';
 
   const connection = await pool.getConnection();
 
@@ -94,13 +93,14 @@ router.post('/', async (req, res) => {
 
     const [insertUsuario] = await connection.execute(
       `INSERT INTO usuarios (rol_id, nombre, apellido, email, password_hash, telefono, activo)
-       VALUES (?, ?, ?, ?, ?, ?, TRUE)`,
-      [rolId, String(nombre).trim(), String(apellido).trim(), normalizedEmail, passwordHash, telefono || null]
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [rolId, String(nombre).trim(), String(apellido).trim(), normalizedEmail, passwordHash, telefono || null, estado === 'activo']
     );
 
     const usuarioId = insertUsuario.insertId;
     const fechaAlta = fecha_inscripcion || new Date().toISOString().slice(0, 10);
-    const estadoMedico = estado === 'inactivo' ? 'pendiente' : estado === 'activo' ? 'apto' : 'pendiente';
+    // estado_medico ya no se usa en el sistema; se guarda con su valor por defecto de habilitado
+    const estadoMedico = 'apto';
     const observaciones = [
       direccion ? `Dirección: ${direccion}` : null,
       genero ? `Género: ${genero}` : null,
@@ -213,17 +213,17 @@ router.put('/:id', async (req, res) => {
       genero ? `Género: ${genero}` : null,
       fecha_nacimiento ? `Fecha de nacimiento: ${fecha_nacimiento}` : null
     ].filter(Boolean).join(' | ') || null;
-    const estadoMedico = estado_inicial === 'activo' ? 'apto' : estado_inicial === 'inactivo' ? 'pendiente' : 'pendiente';
+    const activo = String(estado_inicial || 'activo').toLowerCase() !== 'inactivo';
 
     await connection.execute(
-      `UPDATE usuarios SET nombre = ?, apellido = ?, email = ?, telefono = ? WHERE id = ?`,
-      [String(nombre).trim(), String(apellido).trim(), String(email).trim().toLowerCase(), telefono || null, usuarioId]
+      `UPDATE usuarios SET nombre = ?, apellido = ?, email = ?, telefono = ?, activo = ? WHERE id = ?`,
+      [String(nombre).trim(), String(apellido).trim(), String(email).trim().toLowerCase(), telefono || null, activo, usuarioId]
     );
     await connection.execute(
       `UPDATE atletas SET deporte_id = ?, categoria_id = ?, fecha_nacimiento = ?, dni = ?,
-       fecha_alta = ?, estado_medico = ?, observaciones = ? WHERE id = ?`,
+       fecha_alta = ?, observaciones = ? WHERE id = ?`,
       [Number(deporte_id), categoria_id ? Number(categoria_id) : null, fecha_nacimiento || null,
-        String(dni).trim(), fecha_inscripcion || new Date().toISOString().slice(0, 10), estadoMedico, observaciones, req.params.id]
+        String(dni).trim(), fecha_inscripcion || new Date().toISOString().slice(0, 10), observaciones, req.params.id]
     );
 
     await connection.commit();

@@ -16,7 +16,7 @@ export interface RegistrarAtletaRequest {
   deporte_id: number;
   categoria_id?: number | null;
   fecha_inscripcion: string;
-  estado_inicial?: 'activo' | 'inactivo' | 'pendiente';
+  estado_inicial?: 'activo' | 'inactivo';
 }
 
 export interface RegistrarAtletaResponse {

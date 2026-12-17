@@ -30,13 +30,13 @@ const contenidos = {
   ],
   'Convocatoria Equipo Juvenil': [
     'Se abren las inscripciones para los equipos juveniles de fútbol y básquet del club. La convocatoria está dirigida a chicas y chicos de 14 a 18 años que quieran integrarse a las categorías Sub-15 y Sub-17.',
-    'Las pruebas de selección se realizarán durante dos semanas en el horario de la tarde, a cargo de los entrenadores de cada disciplina. No se requiere experiencia previa en competencia, pero sí apto médico vigente y autorización firmada por madre, padre o tutor.',
+    'Las pruebas de selección se realizarán durante dos semanas en el horario de la tarde, a cargo de los entrenadores de cada disciplina. No se requiere experiencia previa en competencia, pero sí la autorización firmada por madre, padre o tutor.',
     'Para inscribirse, completá la solicitud de ingreso desde la sección Registro del sitio eligiendo la disciplina correspondiente. El equipo administrativo revisará cada solicitud y se comunicará para confirmar el día de la prueba.'
   ],
   'Horarios de Piscina Olimpica': [
     'A partir del segundo semestre se actualizan los horarios de la piscina olímpica. Se amplían los turnos de natación libre por la mañana y se suman nuevas clases grupales para adultos en el horario de la tarde.',
     'Las clases de la escuela de natación para niños mantienen sus días habituales, y el equipo de competencia tendrá carriles reservados de lunes a viernes de 18 a 20 horas.',
-    'Recordamos que para ingresar a la piscina es obligatorio presentar el apto médico vigente y usar gorra de natación. Los horarios completos pueden consultarse en la sección Instalaciones.'
+    'Recordamos que para ingresar a la piscina es obligatorio usar gorra de natación. Los horarios completos pueden consultarse en la sección Instalaciones.'
   ],
   'Premiacion Anual de Deportistas': [
     'El club celebra su ceremonia anual de premiación, en la que se reconocen los logros deportivos más destacados del año. Habrá distinciones por disciplina, al mejor compañero, a la mayor evolución y a la trayectoria.',

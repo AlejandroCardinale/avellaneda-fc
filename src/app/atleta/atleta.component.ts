@@ -230,12 +230,4 @@ export class AtletaComponent implements OnInit {
     return labels[estado] ?? estado;
   }
 
-  estadoMedicoLabel(estado: string): string {
-    const labels: Record<string, string> = {
-      apto: 'Apto',
-      no_apto: 'No apto',
-      pendiente: 'Pendiente'
-    };
-    return labels[estado] ?? estado;
-  }
 }

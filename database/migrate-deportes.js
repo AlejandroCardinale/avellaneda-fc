@@ -87,7 +87,6 @@ const DEPORTES_DATA = [
       'Botiquín de primeros auxilios y camilla de traslado'
     ],
     normativas: [
-      'Apto médico vigente obligatorio para entrenar y competir',
       'Uso obligatorio de canilleras en todos los entrenamientos y partidos',
       'Puntualidad en los horarios de entrenamiento (10 min de anticipación)',
       'Cuidado estricto de las instalaciones y el material deportivo provisto'
@@ -329,8 +328,7 @@ const DEPORTES_DATA = [
     normativas: [
       'Zapatillas deportivas de interior limpias',
       'Uso de rodilleras reglamentarias en entrenamientos y partidos',
-      'Respetar las indicaciones de los entrenadores y árbitros',
-      'Acreditar apto médico antes de iniciar la pretemporada'
+      'Respetar las indicaciones de los entrenadores y árbitros'
     ]
   },
   {
